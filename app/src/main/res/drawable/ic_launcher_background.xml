@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 自适应图标背景：取自应用图标的浅紫渐变底色（架构 §7 资产约定外的图标资源） -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android">
+    <gradient
+        android:angle="270"
+        android:startColor="#EEEFFB"
+        android:endColor="#B2ACEE"
+        android:type="linear" />
+</shape>

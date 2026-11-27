@@ -143,14 +143,6 @@ fun FlowCanvas(
                 strokeWidth = 2.dp.toPx(),
             )
 
-            // ---- 连线层（先画，节点覆盖端点）----
-            val nodeById = state.nodes.associateBy { it.id }
-            for (edge in state.edges) {
-                val source = nodeById[edge.sourceId] ?: continue
-                val target = nodeById[edge.targetId] ?: continue
-                drawEdge(edge, source, target, vp, density, colors)
-            }
-
             // ---- 节点层 ----
             for (node in state.nodes) {
                 drawNode(
@@ -162,6 +154,15 @@ fun FlowCanvas(
                     isConnectionSource = node.id == state.pendingEdgeSourceId,
                     primary = primary,
                 )
+            }
+
+            // ---- 连线层（绘制在节点之上：重叠节点的连线锚点落在节点矩形内部，
+            // 若先画会被节点填充遮蔽；非重叠场景线段在节点边界外，顺序无影响）----
+            val nodeById = state.nodes.associateBy { it.id }
+            for (edge in state.edges) {
+                val source = nodeById[edge.sourceId] ?: continue
+                val target = nodeById[edge.targetId] ?: continue
+                drawEdge(edge, source, target, vp, density, colors)
             }
         }
 

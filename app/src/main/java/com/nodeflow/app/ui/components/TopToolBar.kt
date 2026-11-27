@@ -94,6 +94,13 @@ fun TopToolBar(
                 horizontalArrangement = Arrangement.spacedBy(2.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
+                // 显式保存入口：与待保存点共用保存流程（isDirty 时可点），形成点亮⇄熄灭闭环
+                TextButton(
+                    onClick = onSave,
+                    enabled = isDirty,
+                ) {
+                    Text("保存")
+                }
                 TextButton(onClick = onAddNode) {
                     Text("添加")
                 }

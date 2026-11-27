@@ -60,11 +60,6 @@ object DiagramExportRenderer {
         ) {
             drawRect(color = background, topLeft = Offset.Zero, size = size)
             val nodeById = diagram.nodes.associateBy { it.id }
-            diagram.edges.forEach { edge ->
-                val source = nodeById[edge.sourceId] ?: return@forEach
-                val target = nodeById[edge.targetId] ?: return@forEach
-                drawEdge(edge, source, target, viewport, 1f, colors)
-            }
             diagram.nodes.forEach { node ->
                 drawNode(
                     node = node,
@@ -75,6 +70,12 @@ object DiagramExportRenderer {
                     isConnectionSource = false,
                     primary = colors.nodeBorder,
                 )
+            }
+            // 连线最后绘制：与画布层保持一致（重叠节点间连线不被节点填充遮蔽）
+            diagram.edges.forEach { edge ->
+                val source = nodeById[edge.sourceId] ?: return@forEach
+                val target = nodeById[edge.targetId] ?: return@forEach
+                drawEdge(edge, source, target, viewport, 1f, colors)
             }
         }
         return bitmap
