@@ -12,13 +12,24 @@ import com.nodeflow.app.model.ViewportState
 import com.nodeflow.app.util.CoordinateTransformer
 import java.util.UUID
 
+/** 单条历史记录：内容层快照（视口为视图状态，不参与历史，架构 §6） */
+data class HistoryEntry(val nodes: List<FlowNode>, val edges: List<FlowEdge>)
+
 /** 连线标签弹窗请求：已选定起点与终点，等待用户输入标签（可空） */
 data class EdgeLabelRequest(val sourceId: String, val targetId: String)
 
+/** 已保存基线快照：isDirty 的派生参照（当前内容 != 基线 → 未保存） */
+private data class ContentSnapshot(val nodes: List<FlowNode>, val edges: List<FlowEdge>)
+
 /**
- * 编辑器单一状态源（架构 §6）：视口、图内容、待保存状态与交互模式。
- * 节点/连线/文本变更置 isDirty；视口变化不算实质修改（PRD §3）。
- * 撤销/重做历史栈在 V2 任务接入。
+ * 编辑器单一状态源（架构 §6）：视口、图内容、历史栈、待保存状态与交互模式。
+ *
+ * 撤销/重做采用快照式历史栈：任何可逆修改（节点增删、拖拽结束位移、文本修改、
+ * 连线增删、样式/形状变更）在变更前记录快照并入 undo 栈、清空 redo 栈（V2）。
+ * 节点连续拖拽过程中不入栈，仅在手指抬起且位置变化时记录一次（RULES 拖拽合并）。
+ *
+ * isDirty 为派生值：当前内容与 savedContent 基线不一致即为未保存——
+ * 撤销回退到已保存状态时待保存点自动熄灭，重做后自动亮起。
  */
 class EditorState {
 
@@ -112,8 +123,81 @@ class EditorState {
     var edges by mutableStateOf(emptyList<FlowEdge>())
         private set
 
-    var isDirty by mutableStateOf(false)
+    // ---- 历史栈（撤销/重做）----
+
+    var undoStack by mutableStateOf(emptyList<HistoryEntry>())
         private set
+
+    var redoStack by mutableStateOf(emptyList<HistoryEntry>())
+        private set
+
+    val canUndo: Boolean get() = undoStack.isNotEmpty()
+    val canRedo: Boolean get() = redoStack.isNotEmpty()
+
+    /** 已保存基线（markSaved / 加载 / 新草稿时更新） */
+    private var savedContent by mutableStateOf(ContentSnapshot(emptyList(), emptyList()))
+
+    /** 派生待保存状态：内容与基线不一致即显示“待保存点”（PRD §3） */
+    val isDirty: Boolean
+        get() = nodes != savedContent.nodes || edges != savedContent.edges
+
+    /** 变更前调用：当前内容入 undo 栈并清空 redo 栈 */
+    private fun recordHistory() {
+        undoStack = (undoStack + HistoryEntry(nodes, edges)).takeLast(MAX_HISTORY)
+        redoStack = emptyList()
+    }
+
+    fun undo() {
+        val entry = undoStack.lastOrNull() ?: return
+        undoStack = undoStack.dropLast(1)
+        redoStack = redoStack + HistoryEntry(nodes, edges)
+        nodes = entry.nodes
+        edges = entry.edges
+        pendingDragEntry = null
+        validateSelectionAfterHistory()
+    }
+
+    fun redo() {
+        val entry = redoStack.lastOrNull() ?: return
+        redoStack = redoStack.dropLast(1)
+        undoStack = undoStack + HistoryEntry(nodes, edges)
+        nodes = entry.nodes
+        edges = entry.edges
+        pendingDragEntry = null
+        validateSelectionAfterHistory()
+    }
+
+    /** 历史跳转后校验选中态，避免指向不存在的节点/连线端点 */
+    private fun validateSelectionAfterHistory() {
+        if (selectedNodeId != null && nodes.none { it.id == selectedNodeId }) selectedNodeId = null
+        if (pendingEdgeSourceId != null && nodes.none { it.id == pendingEdgeSourceId }) pendingEdgeSourceId = null
+    }
+
+    // ---- 拖拽合并：拖拽开始暂存快照，抬起且位移时一次性入栈 ----
+
+    private var pendingDragEntry: HistoryEntry? = null
+
+    /** 手指按下命中节点时调用，暂存拖拽前快照 */
+    fun beginNodeDrag() {
+        pendingDragEntry = HistoryEntry(nodes, edges)
+    }
+
+    /** 手指抬起且发生过拖拽：暂存快照入栈（位置未变则丢弃） */
+    fun commitNodeDrag() {
+        val entry = pendingDragEntry
+        pendingDragEntry = null
+        if (entry != null && (nodes != entry.nodes || edges != entry.edges)) {
+            undoStack = (undoStack + entry).takeLast(MAX_HISTORY)
+            redoStack = emptyList()
+        }
+    }
+
+    /** 拖拽被中断（如切双指变视口操作）：丢弃暂存快照 */
+    fun discardNodeDrag() {
+        pendingDragEntry = null
+    }
+
+    // ---- 文件绑定 ----
 
     /** 当前绑定的已保存文件；null 表示未保存过的新草稿（PRD §3） */
     var activeFileId: String? by mutableStateOf(null)
@@ -122,14 +206,14 @@ class EditorState {
     var activeFileName: String? by mutableStateOf(null)
         private set
 
-    /** 保存成功后由保存流程调用：绑定文件并清除待保存点 */
+    /** 保存成功后由保存流程调用：绑定文件并更新基线（待保存点熄灭） */
     fun markSaved(fileId: String, fileName: String) {
         activeFileId = fileId
         activeFileName = fileName
-        isDirty = false
+        savedContent = ContentSnapshot(nodes, edges)
     }
 
-    /** 清空画布成为新草稿（清除入口），文件绑定解除 */
+    /** 清空画布成为新草稿（清除入口），文件绑定解除，历史栈重置 */
     fun clearForNewDraft() {
         nodes = emptyList()
         edges = emptyList()
@@ -139,7 +223,10 @@ class EditorState {
         selectedNodeId = null
         pendingEdgeSourceId = null
         nodeEditTargetId = null
-        isDirty = false
+        edgeLabelRequest = null
+        undoStack = emptyList()
+        redoStack = emptyList()
+        savedContent = ContentSnapshot(emptyList(), emptyList())
     }
 
     /** 从已保存图档恢复编辑状态并绑定文件（文件列表「打开」，PRD §4） */
@@ -153,7 +240,9 @@ class EditorState {
         pendingEdgeSourceId = null
         nodeEditTargetId = null
         edgeLabelRequest = null
-        isDirty = false
+        undoStack = emptyList()
+        redoStack = emptyList()
+        savedContent = ContentSnapshot(diagram.nodes, diagram.edges)
     }
 
     /** 解除文件绑定（画布内容保留；文件被删除后再次保存将走新文件流程） */
@@ -167,18 +256,12 @@ class EditorState {
         if (activeFileId != null) activeFileName = newName
     }
 
-    private fun markDirty() {
-        isDirty = true
-    }
-
-    /** 保存成功后由存储流程调用，清除待保存点 */
-    fun resetDirty() {
-        isDirty = false
-    }
+    // ---- 图内容操作（均先记录历史再变更）----
 
     /** 「添加」按钮：在视口中心附近放置新节点，按已有数量错开避免重叠 */
     fun addNodeAtViewportCenter() {
         if (canvasSize == IntSize.Zero) return
+        recordHistory()
         val center = viewportCenterWorld()
         val offset = (nodes.size % 8) * 24f
         nodes = nodes + FlowNode(
@@ -187,47 +270,45 @@ class EditorState {
             y = center.y - FlowNode.DEFAULT_HEIGHT / 2f + offset,
             text = "节点 ${nodes.size + 1}",
         )
-        markDirty()
     }
 
-    /** 拖拽移动：屏幕像素增量换算为世界 dp 增量 */
+    /** 拖拽移动：屏幕像素增量换算为世界 dp 增量（不入历史，入栈见 commitNodeDrag） */
     fun moveNodeBy(id: String, deltaPx: Offset) {
         val dx = deltaPx.x / (viewport.scale * density)
         val dy = deltaPx.y / (viewport.scale * density)
         nodes = nodes.map { node ->
             if (node.id == id) node.copy(x = node.x + dx, y = node.y + dy) else node
         }
-        markDirty()
     }
 
     fun updateNodeText(id: String, text: String) {
         val node = nodes.firstOrNull { it.id == id } ?: return
         if (node.text == text) return
+        recordHistory()
         nodes = nodes.map { if (it.id == id) it.copy(text = text) else it }
-        markDirty()
     }
 
-    /** 删除节点并级联删除关联连线 */
+    /** 删除节点并级联删除关联连线（可撤销恢复） */
     fun deleteNode(id: String) {
         if (nodes.none { it.id == id }) return
+        recordHistory()
         nodes = nodes.filterNot { it.id == id }
         edges = edges.filterNot { it.sourceId == id || it.targetId == id }
         if (selectedNodeId == id) selectedNodeId = null
         if (pendingEdgeSourceId == id) pendingEdgeSourceId = null
-        markDirty()
     }
 
     /** 建立连线：禁止自连与重复边 */
     fun addEdge(sourceId: String, targetId: String, label: String?) {
         if (sourceId == targetId) return
         if (edges.any { it.sourceId == sourceId && it.targetId == targetId }) return
+        recordHistory()
         edges = edges + FlowEdge(
             id = UUID.randomUUID().toString(),
             sourceId = sourceId,
             targetId = targetId,
             label = label?.trim()?.takeIf { it.isNotEmpty() },
         )
-        markDirty()
     }
 
     /** 世界坐标命中测试：后加入（上层优先） */
@@ -288,6 +369,11 @@ class EditorState {
         }
     }
 
+    /** 属性面板「编辑文本」：打开当前选中节点的编辑弹窗 */
+    fun openNodeEditor() {
+        selectedNodeId?.let { nodeEditTargetId = it }
+    }
+
     fun confirmNodeEdit(text: String) {
         nodeEditTargetId?.let { updateNodeText(it, text) }
         nodeEditTargetId = null
@@ -313,10 +399,38 @@ class EditorState {
         pendingEdgeSourceId = null
     }
 
+    // ---- 节点样式（颜色 Token，PRD/V2 面板）----
+
+    /** 设置节点边框颜色 Token（null = 主题默认） */
+    fun setNodeBorderColor(id: String, token: String?) =
+        applyNodeEdit(id) { it.copy(borderColorToken = token) }
+
+    /** 设置节点文字颜色 Token */
+    fun setNodeTextColor(id: String, token: String?) =
+        applyNodeEdit(id) { it.copy(textColorToken = token) }
+
+    /** 设置节点填充颜色 Token */
+    fun setNodeFillColor(id: String, token: String?) =
+        applyNodeEdit(id) { it.copy(fillColorToken = token) }
+
+    /** 「切换形状」：按 SHAPE_CYCLE 循环（圆角矩形→矩形→菱形→胶囊） */
+    fun cycleNodeShape(id: String) =
+        applyNodeEdit(id) { it.copy(shape = FlowNode.nextShape(it.shape)) }
+
+    /** 样式/形状变更：无实际变化不入栈；有变化先记录历史 */
+    private fun applyNodeEdit(id: String, transform: (FlowNode) -> FlowNode) {
+        val node = nodes.firstOrNull { it.id == id } ?: return
+        val updated = transform(node)
+        if (updated == node) return
+        recordHistory()
+        nodes = nodes.map { if (it.id == id) updated else it }
+    }
+
     companion object {
         const val MIN_SCALE = 0.25f
         const val MAX_SCALE = 4f
         const val ZOOM_STEP = 1.25f
         const val FIT_MARGIN_DP = 24f
+        const val MAX_HISTORY = 100
     }
 }

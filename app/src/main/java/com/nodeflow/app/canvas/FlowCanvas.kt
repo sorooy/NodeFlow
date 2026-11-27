@@ -26,6 +26,7 @@ import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.dp
 import com.nodeflow.app.state.EditorState
 import com.nodeflow.app.ui.theme.NodeFlowThemeDefaults
+import com.nodeflow.app.ui.theme.NodePalette
 import com.nodeflow.app.util.CoordinateTransformer
 import kotlin.math.ceil
 import kotlin.math.floor
@@ -62,6 +63,7 @@ fun FlowCanvas(
                         val hitNodeId = state.nodeAtScreen(downPos.x, downPos.y)?.id
                         // 连线模式下拖动一律操作视口，避免与选起点冲突
                         var dragNodeId: String? = if (state.connectionMode) null else hitNodeId
+                        if (dragNodeId != null) state.beginNodeDrag()
                         var totalMove = 0f
                         var dragStarted = false
                         var multiTouch = false
@@ -70,6 +72,11 @@ fun FlowCanvas(
                             val event = awaitPointerEvent()
                             val pressed = event.changes.filter { it.pressed }
                             if (pressed.isEmpty()) {
+                                when {
+                                    // 拖拽结束：一次性入栈（拖拽合并，未位移则丢弃）
+                                    dragStarted && dragNodeId != null -> state.commitNodeDrag()
+                                    else -> state.discardNodeDrag()
+                                }
                                 if (!dragStarted && !multiTouch) {
                                     state.handleTap(downPos.x, downPos.y)
                                 }
@@ -78,6 +85,7 @@ fun FlowCanvas(
                             if (pressed.size >= 2) {
                                 multiTouch = true
                                 dragNodeId = null
+                                state.discardNodeDrag() // 拖拽转视口操作：丢弃暂存快照
                                 val a = pressed[0]
                                 val b = pressed[1]
                                 val prevDist = (a.previousPosition - b.previousPosition).getDistance()
@@ -149,10 +157,11 @@ fun FlowCanvas(
                     node = node,
                     viewport = vp,
                     density = density,
-                    colors = colors,
+                    style = NodePalette.resolve(node, colors, primary),
                     isSelected = node.id == state.selectedNodeId,
                     isConnectionSource = node.id == state.pendingEdgeSourceId,
-                    primary = primary,
+                    selectionColor = primary,
+                    connectionSourceColor = colors.dirtyIndicator,
                 )
             }
 

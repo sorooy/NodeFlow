@@ -48,12 +48,13 @@ filesDir/nodeflow_diagrams/
 ### 5.2 核心类型（Kotlin，`model/`）
 ```kotlin
 data class Diagram(id, name, nodes, edges, viewport, createdAt, updatedAt)
-data class FlowNode(id, x, y, width, height, text, shape, colorToken: String?)   // x/y 为节点左上角世界坐标，默认尺寸 160x64
-enum class NodeShape { RECTANGLE, ROUNDED_RECTANGLE, DIAMOND }
+data class FlowNode(id, x, y, width, height, text, shape, borderColorToken?, textColorToken?, fillColorToken?)   // x/y 为节点左上角世界坐标，默认尺寸 160x64；颜色为语义 Token 名（null = 主题默认）
+enum class NodeShape { RECTANGLE, ROUNDED_RECTANGLE, DIAMOND, PILL }
 data class FlowEdge(id, sourceId, targetId, label: String?)                       // sourceId/targetId 指向节点 id
 data class ViewportState(offsetX, offsetY, scale)                                 // scale ∈ [0.25, 4]，默认 1
 data class SavedFileItem(id, name, createdAt, updatedAt)                          // index.json 条目
 ```
+颜色 Token（`default/blue/green/red/orange/purple` 等）由 `ui/theme/NodePalette` 按深浅主题解析为实际颜色，面板色块与画布渲染共用（架构 §3 Token 取色）。
 
 ### 5.3 JSON 格式（均带 `version: 1` 便于后续迁移）
 ```json
@@ -63,7 +64,8 @@ data class SavedFileItem(id, name, createdAt, updatedAt)                        
   "createdAt": 0, "updatedAt": 0,
   "viewport": { "offsetX": 0, "offsetY": 0, "scale": 1.0 },
   "nodes": [ { "id": "<uuid>", "x": 0, "y": 0, "width": 160, "height": 64,
-               "text": "", "shape": "ROUNDED_RECTANGLE", "colorToken": null } ],
+               "text": "", "shape": "ROUNDED_RECTANGLE",
+               "borderColorToken": null, "textColorToken": null, "fillColorToken": null } ],
   "edges": [ { "id": "<uuid>", "sourceId": "<uuid>", "targetId": "<uuid>", "label": null } ]
 }
 // index.json
@@ -72,8 +74,10 @@ data class SavedFileItem(id, name, createdAt, updatedAt)                        
 序列化统一走 `storage/` 封装层（org.json 手写读写），`model/` 不含 IO 逻辑。
 
 ## 6. 状态流向与渲染管线
-- **单一状态源：** `state/EditorState` 持有 `nodes / edges / viewport / isDirty / activeFileId / activeFileName`（Compose State），撤销/重做历史栈（V2）亦挂于此。
-- **流向：** UI 事件（手势/按钮）→ `state/` 状态变更 → `canvas/` 只读 state 渲染与命中计算 → 保存时由 `state/` 快照交给 `storage/` 落盘 → 成功后重置 `isDirty`。
+- **单一状态源：** `state/EditorState` 持有 `nodes / edges / viewport / isDirty / activeFileId / activeFileName`（Compose State），撤销/重做历史栈亦挂于此。
+- **撤销/重做（快照式）：** 任何可逆修改（节点增删、拖拽结束位移、文本修改、连线增删、样式/形状变更）在变更前将内容快照入 undo 栈并清空 redo 栈；节点连续拖拽过程不入栈，仅在手指抬起且位置变化时记录一次；栈上限 100 条。`isDirty` 为派生值：当前内容与已保存基线快照（`markSaved` 时记录）不一致即为未保存——撤销回退到已保存状态时待保存点自动熄灭。
+- **节点属性面板：** 选中节点时底部浮出（AnimatedVisibility），提供填充/边框/文字 Token 色板与「编辑文本 / 切换形状 / 删除节点」快捷操作；颜色变更经 `NodePalette` 按 Token 解析。
+- **流向：** UI 事件（手势/按钮）→ `state/` 状态变更 → `canvas/` 只读 state 渲染与命中计算 → 保存时由 `state/` 快照交给 `storage/` 落盘 → 成功后更新基线重置待保存点。
 - **边界：** `storage/` 只碰磁盘、不持有编辑状态；UI 层不直接调用 `storage/`；`canvas/` 不依赖 Compose 页面组件。
 
 ## 7. 缩略图与导出规格

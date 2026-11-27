@@ -11,32 +11,36 @@ import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.graphics.nativeCanvas
-import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.nodeflow.app.model.FlowNode
 import com.nodeflow.app.model.NodeShape
 import com.nodeflow.app.model.ViewportState
-import com.nodeflow.app.ui.theme.NodeFlowColors
-import com.nodeflow.app.util.CoordinateTransformer
-
-/** 文本内边距（屏幕 dp），不随缩放变化，保证任意倍率下可读 */
+import com.nodeflow.app.ui.theme.NodeStyleColors
+import com.nodeflow.app.util.CoordinateTransformer/** 文本内边距（屏幕 dp），不随缩放变化，保证任意倍率下可读 */
 private val TextPaddingDp = 8.dp
 
 /** 节点文本字号（屏幕 sp），不随缩放变化 */
 private val NodeTextFontSize = 14.sp
 
 /**
+ * 节点渲染样式：颜色由调用方按节点 Token 从主题解析后传入
+ * （NodePalette.resolve），保证画布/缩略图/导出三处所见即所得。
+ */
+/**
  * 绘制单个节点：形状填充 + 边框（选中/连线起点高亮）+ 居中文本。
+ * 样式颜色使用 ui/theme/NodeStyleColors（NodePalette.resolve 解析）。
+ * 支持 RECTANGLE / ROUNDED_RECTANGLE / DIAMOND / PILL。
  */
 fun DrawScope.drawNode(
     node: FlowNode,
     viewport: ViewportState,
     density: Float,
-    colors: NodeFlowColors,
+    style: NodeStyleColors,
     isSelected: Boolean,
     isConnectionSource: Boolean,
-    primary: Color,
+    selectionColor: Color,
+    connectionSourceColor: Color,
 ) {
     val left = CoordinateTransformer.worldToScreen(node.x, viewport.scale, viewport.offsetX, density)
     val top = CoordinateTransformer.worldToScreen(node.y, viewport.scale, viewport.offsetY, density)
@@ -46,24 +50,41 @@ fun DrawScope.drawNode(
     val rect = Rect(left, top, left + w, top + h)
 
     val borderColor = when {
-        isSelected -> primary
-        isConnectionSource -> colors.dirtyIndicator
-        else -> colors.nodeBorder
+        isSelected -> selectionColor
+        isConnectionSource -> connectionSourceColor
+        else -> style.border
     }
     val borderWidth = if (isSelected || isConnectionSource) 2.5f.dp else 1.5f.dp
 
     when (node.shape) {
         NodeShape.DIAMOND -> {
             val shapePath = diamondPath(rect)
-            drawPath(shapePath, color = colors.nodeFill)
+            drawPath(shapePath, color = style.fill)
             drawPath(shapePath, color = borderColor, style = Stroke(width = borderWidth.toPx()))
         }
         NodeShape.RECTANGLE -> {
-            drawRect(color = colors.nodeFill, topLeft = rect.topLeft, size = rect.size)
+            drawRect(color = style.fill, topLeft = rect.topLeft, size = rect.size)
             drawRect(
                 color = borderColor,
                 topLeft = rect.topLeft,
                 size = rect.size,
+                style = Stroke(width = borderWidth.toPx()),
+            )
+        }
+        NodeShape.PILL -> {
+            // 胶囊：圆角半径 = 高度一半
+            val corner = (h / 2f).coerceAtMost(w / 2f)
+            drawRoundRect(
+                color = style.fill,
+                topLeft = rect.topLeft,
+                size = rect.size,
+                cornerRadius = CornerRadius(corner, corner),
+            )
+            drawRoundRect(
+                color = borderColor,
+                topLeft = rect.topLeft,
+                size = rect.size,
+                cornerRadius = CornerRadius(corner, corner),
                 style = Stroke(width = borderWidth.toPx()),
             )
         }
@@ -72,7 +93,7 @@ fun DrawScope.drawNode(
             val corner = CoordinateTransformer.worldSizeToScreen(10f, viewport.scale, density)
                 .coerceAtLeast(4f)
             drawRoundRect(
-                color = colors.nodeFill,
+                color = style.fill,
                 topLeft = rect.topLeft,
                 size = rect.size,
                 cornerRadius = CornerRadius(corner, corner),
@@ -91,7 +112,7 @@ fun DrawScope.drawNode(
     if (node.text.isNotBlank()) {
         val paddingPx = TextPaddingDp.toPx()
         val maxWidthPx = (w - paddingPx * 2).toInt()
-        val paint = CanvasText.textPaint(colors.nodeText, NodeTextFontSize.toPx())
+        val paint = CanvasText.textPaint(style.text, NodeTextFontSize.toPx())
         val layout = CanvasText.layout(node.text, paint, maxWidthPx)
         val textX = left + paddingPx
         val textY = top + (h - layout.height) / 2f

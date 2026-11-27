@@ -26,6 +26,10 @@ data class NodeFlowColors(
     val edgeLabelBackground: Color,
     val dirtyIndicator: Color,
     val danger: Color,
+    /** 节点样式 Token → 实际颜色映射（面板色块与画布解析共用，深浅主题各自构造） */
+    val nodeBorderTokens: Map<String, Color>,
+    val nodeTextTokens: Map<String, Color>,
+    val nodeFillTokens: Map<String, Color>,
 )
 
 val LocalNodeFlowColors = staticCompositionLocalOf {
@@ -42,6 +46,9 @@ private fun lightNodeFlowColors() = NodeFlowColors(
     edgeLabelBackground = LightEdgeLabelBackground,
     dirtyIndicator = DirtyIndicatorLight,
     danger = DangerLight,
+    nodeBorderTokens = LightBorderTokens,
+    nodeTextTokens = LightTextTokens,
+    nodeFillTokens = LightFillTokens,
 )
 
 private fun darkNodeFlowColors() = NodeFlowColors(
@@ -54,6 +61,9 @@ private fun darkNodeFlowColors() = NodeFlowColors(
     edgeLabelBackground = DarkEdgeLabelBackground,
     dirtyIndicator = DirtyIndicatorDark,
     danger = DangerDark,
+    nodeBorderTokens = DarkBorderTokens,
+    nodeTextTokens = DarkTextTokens,
+    nodeFillTokens = DarkFillTokens,
 )
 
 private val LightColorScheme = lightColorScheme(

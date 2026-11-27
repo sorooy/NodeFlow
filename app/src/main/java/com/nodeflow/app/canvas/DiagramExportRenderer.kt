@@ -11,6 +11,7 @@ import androidx.compose.ui.unit.LayoutDirection
 import com.nodeflow.app.model.Diagram
 import com.nodeflow.app.model.ViewportState
 import com.nodeflow.app.ui.theme.NodeFlowColors
+import com.nodeflow.app.ui.theme.NodePalette
 import kotlin.math.min
 
 /**
@@ -65,10 +66,11 @@ object DiagramExportRenderer {
                     node = node,
                     viewport = viewport,
                     density = 1f,
-                    colors = colors,
+                    style = NodePalette.resolve(node, colors, colors.nodeBorder),
                     isSelected = false,
                     isConnectionSource = false,
-                    primary = colors.nodeBorder,
+                    selectionColor = colors.nodeBorder,
+                    connectionSourceColor = colors.nodeBorder,
                 )
             }
             // 连线最后绘制：与画布层保持一致（重叠节点间连线不被节点填充遮蔽）

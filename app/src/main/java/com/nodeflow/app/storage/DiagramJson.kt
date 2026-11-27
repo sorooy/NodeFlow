@@ -44,7 +44,10 @@ object DiagramJson {
                             put("height", node.height.toDouble())
                             put("text", node.text)
                             put("shape", node.shape.name)
-                            put("colorToken", node.colorToken ?: JSONObject.NULL)
+                            // 颜色以语义 Token 名存储（null = 主题默认，架构 §3/§5.2）
+                            put("borderColorToken", node.borderColorToken ?: JSONObject.NULL)
+                            put("textColorToken", node.textColorToken ?: JSONObject.NULL)
+                            put("fillColorToken", node.fillColorToken ?: JSONObject.NULL)
                         },
                     )
                 }
@@ -82,7 +85,10 @@ object DiagramJson {
                     text = n.optString("text", ""),
                     shape = runCatching { NodeShape.valueOf(n.getString("shape")) }
                         .getOrDefault(NodeShape.ROUNDED_RECTANGLE),
-                    colorToken = if (n.isNull("colorToken")) null else n.optString("colorToken"),
+                    // 向下兼容：缺新字段 → null（主题默认）；旧版仅 colorToken → 映射到边框
+                    borderColorToken = tokenOf(n, "borderColorToken") ?: tokenOf(n, "colorToken"),
+                    textColorToken = tokenOf(n, "textColorToken"),
+                    fillColorToken = tokenOf(n, "fillColorToken"),
                 )
             }
         }
@@ -144,4 +150,8 @@ object DiagramJson {
             )
         }
     }.getOrDefault(emptyList())
+
+    /** 可空字符串字段读取：键缺失或 null 返回 null（旧存档向下兼容） */
+    private fun tokenOf(obj: JSONObject, key: String): String? =
+        if (obj.has(key) && !obj.isNull(key)) obj.getString(key) else null
 }

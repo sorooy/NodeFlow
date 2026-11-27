@@ -27,7 +27,8 @@ object EdgeRouting {
                 Offset(cx + dx * t, cy + dy * t)
             }
             else -> {
-                // 矩形/圆角矩形边界：取与垂直边交点的较小参数
+                // 矩形/圆角矩形/胶囊边界：取与垂直边交点的较小参数
+                // （胶囊端部圆弧对锚点影响极小，近似用矩形边界公式，线端略入圆角内）
                 val halfW = node.width / 2f
                 val halfH = node.height / 2f
                 val t = min(

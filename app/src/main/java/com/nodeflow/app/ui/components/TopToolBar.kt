@@ -37,8 +37,12 @@ import com.nodeflow.app.ui.theme.NodeFlowThemeDefaults
 fun TopToolBar(
     title: String,
     isDirty: Boolean,
+    canUndo: Boolean,
+    canRedo: Boolean,
     isConnectionMode: Boolean,
     isDarkTheme: Boolean,
+    onUndo: () -> Unit,
+    onRedo: () -> Unit,
     onAddNode: () -> Unit,
     onToggleConnection: () -> Unit,
     onFit: () -> Unit,
@@ -94,6 +98,9 @@ fun TopToolBar(
                 horizontalArrangement = Arrangement.spacedBy(2.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
+                // 历史操作（PRD §2 顺序：撤销/重做列最前；栈空置灰）
+                TextButton(onClick = onUndo, enabled = canUndo) { Text("撤销") }
+                TextButton(onClick = onRedo, enabled = canRedo) { Text("重做") }
                 // 显式保存入口：与待保存点共用保存流程（isDirty 时可点），形成点亮⇄熄灭闭环
                 TextButton(
                     onClick = onSave,

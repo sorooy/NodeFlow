@@ -40,6 +40,56 @@ val DarkNodeText = Color(0xFFE2E8F0)
 val DarkEdge = Color(0xFF94A3B8)
 val DarkEdgeLabelBackground = Color(0xFF1E293B)
 
+// ---- 节点样式 Token 调色板（浅色主题，面板色块与解析共用）----
+val LightBorderTokens = mapOf(
+    "default" to LightNodeBorder,
+    "blue" to Color(0xFF2563EB),
+    "green" to Color(0xFF16A34A),
+    "red" to Color(0xFFDC2626),
+    "orange" to Color(0xFFEA580C),
+    "purple" to Color(0xFF7C3AED),
+)
+val LightTextTokens = mapOf(
+    "default" to LightNodeText,
+    "dark" to Color(0xFF0F172A),
+    "white" to Color(0xFFF8FAFC),
+    "blue" to Color(0xFF2563EB),
+    "red" to Color(0xFFDC2626),
+)
+val LightFillTokens = mapOf(
+    "default" to LightNodeFill,
+    "blue" to Color(0xFFDBEAFE),
+    "green" to Color(0xFFDCFCE7),
+    "yellow" to Color(0xFFFEF9C3),
+    "purple" to Color(0xFFEDE9FE),
+    "gray" to Color(0xFFF1F5F9),
+)
+
+// ---- 节点样式 Token 调色板（深色主题）----
+val DarkBorderTokens = mapOf(
+    "default" to DarkNodeBorder,
+    "blue" to Color(0xFF60A5FA),
+    "green" to Color(0xFF4ADE80),
+    "red" to Color(0xFFF87171),
+    "orange" to Color(0xFFFBBF24),
+    "purple" to Color(0xFFA78BFA),
+)
+val DarkTextTokens = mapOf(
+    "default" to DarkNodeText,
+    "dark" to Color(0xFF0F172A),
+    "white" to Color(0xFFF8FAFC),
+    "blue" to Color(0xFF93C5FD),
+    "red" to Color(0xFFFCA5A5),
+)
+val DarkFillTokens = mapOf(
+    "default" to DarkNodeFill,
+    "blue" to Color(0xFF1E3A5F),
+    "green" to Color(0xFF14532D),
+    "yellow" to Color(0xFF713F12),
+    "purple" to Color(0xFF4C1D95),
+    "gray" to Color(0xFF334155),
+)
+
 // ---- 状态色 ----
 val DirtyIndicatorLight = Color(0xFFF59E0B)
 val DirtyIndicatorDark = Color(0xFFFBBF24)

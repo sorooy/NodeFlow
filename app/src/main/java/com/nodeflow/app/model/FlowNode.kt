@@ -1,14 +1,21 @@
 package com.nodeflow.app.model
 
-/** 节点形状枚举（架构 §5.2） */
+/**
+ * 节点形状枚举（架构 §5.2）：PILL（胶囊）为 V2 新增。
+ */
 enum class NodeShape {
     RECTANGLE,
     ROUNDED_RECTANGLE,
     DIAMOND,
+    PILL,
 }
 
 /**
  * 流程图节点：坐标与尺寸为世界坐标（dp），(x, y) 为左上角。
+ *
+ * 颜色以语义 Token 名存储（null = 主题默认），运行时由 ui/theme/NodePalette
+ * 按深浅主题解析为实际颜色（架构 §3：Token 取色，组件不写死色值）。
+ * 旧版单字段 colorToken 已由 borderColorToken 取代，旧 JSON 的兼容读取见 DiagramJson。
  */
 data class FlowNode(
     val id: String,
@@ -18,7 +25,9 @@ data class FlowNode(
     val height: Float = DEFAULT_HEIGHT,
     val text: String = "",
     val shape: NodeShape = NodeShape.ROUNDED_RECTANGLE,
-    val colorToken: String? = null, // 可选语义色 Token 名，null 用主题默认
+    val borderColorToken: String? = null,
+    val textColorToken: String? = null,
+    val fillColorToken: String? = null,
 ) {
     val centerX: Float get() = x + width / 2f
     val centerY: Float get() = y + height / 2f
@@ -30,5 +39,18 @@ data class FlowNode(
     companion object {
         const val DEFAULT_WIDTH = 160f
         const val DEFAULT_HEIGHT = 64f
+
+        /** 「切换形状」循环顺序 */
+        val SHAPE_CYCLE = listOf(
+            NodeShape.ROUNDED_RECTANGLE,
+            NodeShape.RECTANGLE,
+            NodeShape.DIAMOND,
+            NodeShape.PILL,
+        )
+
+        fun nextShape(shape: NodeShape): NodeShape {
+            val index = SHAPE_CYCLE.indexOf(shape)
+            return SHAPE_CYCLE[(index + 1) % SHAPE_CYCLE.size]
+        }
     }
 }

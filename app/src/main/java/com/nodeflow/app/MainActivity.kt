@@ -114,8 +114,12 @@ private fun NodeFlowApp(
             TopToolBar(
                 title = "NodeFlow",
                 isDirty = editorState.isDirty,
+                canUndo = editorState.canUndo,
+                canRedo = editorState.canRedo,
                 isConnectionMode = editorState.connectionMode,
                 isDarkTheme = isDarkTheme,
+                onUndo = { editorState.undo() },
+                onRedo = { editorState.redo() },
                 onAddNode = { editorState.addNodeAtViewportCenter() },
                 onToggleConnection = { editorState.toggleConnectionMode() },
                 onFit = { editorState.fitToContent() },
