@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -22,8 +23,8 @@ import androidx.compose.ui.unit.dp
 import com.nodeflow.app.ui.theme.NodeFlowThemeDefaults
 
 /**
- * 顶部主工具栏：应用标识 + 待保存标记点 + 添加/连接/适应 + 主题切换。
- * 撤销/重做/整理/模板/清除/导出 等按钮在后续任务中逐步接入。
+ * 顶部主工具栏：应用标识 + 待保存点（可点击保存）+ 添加/连接/适应/清除 + 主题切换。
+ * 撤销/重做/整理/模板/导出 等按钮在后续任务中逐步接入。
  */
 @Composable
 fun TopToolBar(
@@ -34,6 +35,8 @@ fun TopToolBar(
     onAddNode: () -> Unit,
     onToggleConnection: () -> Unit,
     onFit: () -> Unit,
+    onClear: () -> Unit,
+    onSave: () -> Unit,
     onToggleTheme: () -> Unit,
 ) {
     // targetSdk 36 强制 edge-to-edge：顶栏必须避让状态栏，否则点击会被系统栏拦截
@@ -55,16 +58,19 @@ fun TopToolBar(
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.SemiBold,
                 color = MaterialTheme.colorScheme.onSurface,
+                maxLines = 1,
+                overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
                 modifier = Modifier.weight(1f),
             )
             if (isDirty) {
-                // “待保存点”：存在未落盘修改时显示
-                Box(
-                    modifier = Modifier
-                        .padding(end = 8.dp)
-                        .size(10.dp)
-                        .background(NodeFlowThemeDefaults.colors.dirtyIndicator, CircleShape),
-                )
+                // “待保存点”：存在未落盘修改时显示，同时充当保存入口（PRD §2/§3）
+                IconButton(onClick = onSave) {
+                    Box(
+                        modifier = Modifier
+                            .size(10.dp)
+                            .background(NodeFlowThemeDefaults.colors.dirtyIndicator, CircleShape),
+                    )
+                }
             }
             TextButton(onClick = onAddNode) {
                 Text("添加")
@@ -81,6 +87,9 @@ fun TopToolBar(
             }
             TextButton(onClick = onFit) {
                 Text("适应")
+            }
+            TextButton(onClick = onClear) {
+                Text("清除")
             }
             TextButton(onClick = onToggleTheme) {
                 Text(if (isDarkTheme) "浅色" else "深色")

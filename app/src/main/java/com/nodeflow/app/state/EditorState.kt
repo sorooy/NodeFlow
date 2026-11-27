@@ -114,6 +114,33 @@ class EditorState {
     var isDirty by mutableStateOf(false)
         private set
 
+    /** 当前绑定的已保存文件；null 表示未保存过的新草稿（PRD §3） */
+    var activeFileId: String? by mutableStateOf(null)
+        private set
+
+    var activeFileName: String? by mutableStateOf(null)
+        private set
+
+    /** 保存成功后由保存流程调用：绑定文件并清除待保存点 */
+    fun markSaved(fileId: String, fileName: String) {
+        activeFileId = fileId
+        activeFileName = fileName
+        isDirty = false
+    }
+
+    /** 清空画布成为新草稿（清除入口），文件绑定解除 */
+    fun clearForNewDraft() {
+        nodes = emptyList()
+        edges = emptyList()
+        viewport = ViewportState()
+        activeFileId = null
+        activeFileName = null
+        selectedNodeId = null
+        pendingEdgeSourceId = null
+        nodeEditTargetId = null
+        isDirty = false
+    }
+
     private fun markDirty() {
         isDirty = true
     }
