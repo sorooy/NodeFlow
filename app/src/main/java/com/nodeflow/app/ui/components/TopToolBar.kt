@@ -1,13 +1,18 @@
 package com.nodeflow.app.ui.components
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.IconButton
@@ -19,12 +24,14 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.nodeflow.app.ui.theme.NodeFlowThemeDefaults
 
 /**
- * 顶部主工具栏：应用标识 + 待保存点（可点击保存）+ 添加/连接/适应/清除 + 主题切换。
- * 撤销/重做/整理/模板/导出 等按钮在后续任务中逐步接入。
+ * 顶部主工具栏（两行结构，避免窄屏截断）：
+ * 第一行：应用标识/文档标题 + 待保存点（保存入口）+ 右上角主题快捷开关（PRD §2）；
+ * 第二行：操作按钮横排，可横向滚动，为后续按钮（撤销/重做/整理/模板/导出）预留空间。
  */
 @Composable
 fun TopToolBar(
@@ -46,53 +53,66 @@ fun TopToolBar(
             .statusBarsPadding(),
         shadowElevation = 4.dp,
     ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(56.dp)
-                .padding(horizontal = 16.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Text(
-                text = title,
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.SemiBold,
-                color = MaterialTheme.colorScheme.onSurface,
-                maxLines = 1,
-                overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
-                modifier = Modifier.weight(1f),
-            )
-            if (isDirty) {
-                // “待保存点”：存在未落盘修改时显示，同时充当保存入口（PRD §2/§3）
-                IconButton(onClick = onSave) {
-                    Box(
-                        modifier = Modifier
-                            .size(10.dp)
-                            .background(NodeFlowThemeDefaults.colors.dirtyIndicator, CircleShape),
-                    )
+        Column {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(56.dp)
+                    .padding(horizontal = 16.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    text = title,
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.SemiBold,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                if (isDirty) {
+                    // “待保存点”：存在未落盘修改时显示，同时充当保存入口（PRD §2/§3）
+                    IconButton(onClick = onSave) {
+                        Box(
+                            modifier = Modifier
+                                .size(10.dp)
+                                .background(NodeFlowThemeDefaults.colors.dirtyIndicator, CircleShape),
+                        )
+                    }
+                }
+                Spacer(Modifier.weight(1f))
+                TextButton(onClick = onToggleTheme) {
+                    Text(if (isDarkTheme) "浅色" else "深色")
                 }
             }
-            TextButton(onClick = onAddNode) {
-                Text("添加")
-            }
-            TextButton(
-                onClick = onToggleConnection,
-                colors = if (isConnectionMode) {
-                    ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.primary)
-                } else {
-                    ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.onSurfaceVariant)
-                },
+
+            // 操作按钮行：横向滚动防溢出（V2 将加入撤销/重做/整理/模板/导出）
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .horizontalScroll(rememberScrollState())
+                    .padding(horizontal = 8.dp, vertical = 4.dp),
+                horizontalArrangement = Arrangement.spacedBy(2.dp),
+                verticalAlignment = Alignment.CenterVertically,
             ) {
-                Text(if (isConnectionMode) "连接中" else "连接")
-            }
-            TextButton(onClick = onFit) {
-                Text("适应")
-            }
-            TextButton(onClick = onClear) {
-                Text("清除")
-            }
-            TextButton(onClick = onToggleTheme) {
-                Text(if (isDarkTheme) "浅色" else "深色")
+                TextButton(onClick = onAddNode) {
+                    Text("添加")
+                }
+                TextButton(
+                    onClick = onToggleConnection,
+                    colors = if (isConnectionMode) {
+                        ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.primary)
+                    } else {
+                        ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.onSurfaceVariant)
+                    },
+                ) {
+                    Text(if (isConnectionMode) "连接中" else "连接")
+                }
+                TextButton(onClick = onFit) {
+                    Text("适应")
+                }
+                TextButton(onClick = onClear) {
+                    Text("清除")
+                }
             }
         }
     }

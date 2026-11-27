@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -18,6 +19,8 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalView
+import androidx.core.view.WindowCompat
 import com.nodeflow.app.state.EditorController
 import com.nodeflow.app.state.EditorState
 import com.nodeflow.app.storage.DiagramRepository
@@ -27,7 +30,6 @@ import com.nodeflow.app.ui.components.SaveNameDialog
 import com.nodeflow.app.ui.components.TopToolBar
 import com.nodeflow.app.ui.components.UnsavedChangesDialog
 import com.nodeflow.app.ui.screens.EditorScreen
-import com.nodeflow.app.ui.screens.MoreScreen
 import com.nodeflow.app.ui.screens.SavedListScreen
 import com.nodeflow.app.ui.theme.NodeFlowTheme
 import com.nodeflow.app.ui.theme.NodeFlowThemeDefaults
@@ -70,12 +72,22 @@ private fun NodeFlowApp(
     onTabSelected: (BottomTab) -> Unit,
 ) {
     val context = LocalContext.current
+    val view = LocalView.current
     val repository = remember { DiagramRepository(context.filesDir) }
     val canvasColors = NodeFlowThemeDefaults.colors
     val controller = remember(canvasColors) {
         EditorController(editorState, repository, canvasColors)
     }
     val scope = rememberCoroutineScope()
+
+    // 状态栏图标深浅色随主题同步：浅色主题用深色图标，深色主题用浅色图标（保证对比度）
+    if (!view.isInEditMode) {
+        SideEffect {
+            val window = (view.context as Activity).window
+            WindowCompat.getInsetsController(window, view)
+                .isAppearanceLightStatusBars = !isDarkTheme
+        }
+    }
 
     var showSaveNameDialog by remember { mutableStateOf(false) }
     var pendingAction by remember { mutableStateOf<PendingUnsavedAction?>(null) }
@@ -144,7 +156,6 @@ private fun NodeFlowApp(
                     controller = controller,
                     onOpenDiagram = { onTabSelected(BottomTab.EDITOR) },
                 )
-                BottomTab.MORE -> MoreScreen()
             }
         }
     }
@@ -166,7 +177,12 @@ private fun NodeFlowApp(
                     }
                 }
             },
-            onCancel = { showSaveNameDialog = false },
+            onCancel = {
+                // 取消命名保存视为放弃本次保存动作，避免残留 pendingAction
+                // 在后续保存成功时被意外执行（如误触发清除/退出）
+                showSaveNameDialog = false
+                pendingAction = null
+            },
         )
     }
 

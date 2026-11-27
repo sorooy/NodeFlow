@@ -130,7 +130,8 @@ fun SavedListScreen(
             modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
         )
 
-        when (val current = items) {
+        Box(modifier = Modifier.fillMaxWidth().weight(1f)) {
+            when (val current = items) {
             null -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                 Text("正在加载…", color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
@@ -185,7 +186,19 @@ fun SavedListScreen(
                     }
                 }
             }
+            }
         }
+
+        // 底部轻提示：版本与离线存储说明（原「更多」页内容收编，PRD §2）
+        Text(
+            text = "NodeFlow v0.1.0 · 离线应用：图表保存在应用私有目录，无需网络与登录",
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp, vertical = 10.dp),
+        )
     }
 
     // ---- 重命名 ----

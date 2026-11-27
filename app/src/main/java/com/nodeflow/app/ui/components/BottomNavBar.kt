@@ -3,18 +3,16 @@ package com.nodeflow.app.ui.components
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.List
 import androidx.compose.material.icons.filled.Home
-import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material3.Icon
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 
-/** 底部导航页签：编辑器 / 已保存 / 更多 */
+/** 底部导航页签：编辑器 / 已保存（PRD §2 精简后仅两项） */
 enum class BottomTab(val label: String) {
     EDITOR("编辑器"),
     SAVED("已保存"),
-    MORE("更多"),
 }
 
 @Composable
@@ -38,5 +36,4 @@ fun BottomNavBar(
 private fun iconFor(tab: BottomTab) = when (tab) {
     BottomTab.EDITOR -> Icons.Filled.Home
     BottomTab.SAVED -> Icons.AutoMirrored.Filled.List
-    BottomTab.MORE -> Icons.Filled.MoreVert
 }
