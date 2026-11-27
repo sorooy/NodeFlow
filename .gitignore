@@ -14,3 +14,13 @@ local.properties
 captures/
 .externalNativeBuild/
 .cxx/
+
+# 签名材料（绝不入库）
+release-keystore/
+keystore.properties
+*.jks
+*.keystore
+
+# 安装包
+*.apk
+*.aab
