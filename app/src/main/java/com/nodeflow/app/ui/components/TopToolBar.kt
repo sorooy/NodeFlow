@@ -20,8 +20,8 @@ import androidx.compose.ui.unit.dp
 import com.nodeflow.app.ui.theme.NodeFlowThemeDefaults
 
 /**
- * 顶部主工具栏骨架：应用标识 + 待保存标记点 + 主题切换。
- * 撤销/重做/添加/连接/整理/模板/适应/清除/导出 等按钮在后续任务中逐步接入。
+ * 顶部主工具栏骨架：应用标识 + 待保存标记点 + 「适应」+ 主题切换。
+ * 撤销/重做/添加/连接/整理/模板/清除/导出 等按钮在后续任务中逐步接入。
  */
 @Composable
 fun TopToolBar(
@@ -29,6 +29,7 @@ fun TopToolBar(
     isDirty: Boolean,
     isDarkTheme: Boolean,
     onToggleTheme: () -> Unit,
+    onFit: () -> Unit,
 ) {
     Surface(shadowElevation = 4.dp) {
         Row(
@@ -53,6 +54,9 @@ fun TopToolBar(
                         .size(10.dp)
                         .background(NodeFlowThemeDefaults.colors.dirtyIndicator, CircleShape),
                 )
+            }
+            TextButton(onClick = onFit) {
+                Text("适应")
             }
             TextButton(onClick = onToggleTheme) {
                 Text(if (isDarkTheme) "浅色" else "深色")

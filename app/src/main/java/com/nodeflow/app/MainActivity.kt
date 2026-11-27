@@ -12,6 +12,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import com.nodeflow.app.state.EditorState
 import com.nodeflow.app.ui.components.BottomNavBar
 import com.nodeflow.app.ui.components.BottomTab
 import com.nodeflow.app.ui.components.TopToolBar
@@ -26,6 +27,7 @@ import com.nodeflow.app.ui.theme.NodeFlowTheme
  */
 class MainActivity : ComponentActivity() {
 
+    private val editorState = EditorState()
     private var isDarkTheme by mutableStateOf(false)
     private var selectedTab by mutableStateOf(BottomTab.EDITOR)
 
@@ -34,6 +36,7 @@ class MainActivity : ComponentActivity() {
         setContent {
             NodeFlowTheme(darkTheme = isDarkTheme) {
                 NodeFlowApp(
+                    editorState = editorState,
                     isDarkTheme = isDarkTheme,
                     onToggleTheme = { isDarkTheme = !isDarkTheme },
                     selectedTab = selectedTab,
@@ -46,6 +49,7 @@ class MainActivity : ComponentActivity() {
 
 @Composable
 private fun NodeFlowApp(
+    editorState: EditorState,
     isDarkTheme: Boolean,
     onToggleTheme: () -> Unit,
     selectedTab: BottomTab,
@@ -58,6 +62,7 @@ private fun NodeFlowApp(
                 isDirty = false, // 待保存标记点：state/ 模块接入后绑定 isDirty
                 isDarkTheme = isDarkTheme,
                 onToggleTheme = onToggleTheme,
+                onFit = { editorState.fitToContent() },
             )
         },
         bottomBar = {
@@ -70,7 +75,7 @@ private fun NodeFlowApp(
                 .padding(innerPadding),
         ) {
             when (selectedTab) {
-                BottomTab.EDITOR -> EditorScreen()
+                BottomTab.EDITOR -> EditorScreen(state = editorState)
                 BottomTab.SAVED -> SavedListScreen()
                 BottomTab.MORE -> MoreScreen()
             }
