@@ -33,7 +33,7 @@ app/src/main/java/com/nodeflow/app/
 | Compose BOM / activity-compose | 2025.06.01 / 1.10.1 | 与参考工程 demo-app 一致 |
 | SDK | compileSdk 36 / targetSdk 36 / minSdk 26 | 覆盖 Android 8.0+ 平板 |
 | JDK | 17（`JAVA_HOME` 指向 jdk17） | 构建工具链 |
-| 依赖边界 | 仅官方库：`compose ui` / `material3` / `ui-tooling-preview` / `activity-compose` | 不引入 material-icons-extended（工具栏用文字按钮），JSON 用 Android 内置 `org.json`，无第三方重型依赖 |
+| 依赖边界 | 仅官方库：`core-ktx` / `activity-compose` / `compose ui` / `material3` / `ui-tooling-preview` / `material-icons-core` | 不引入 material-icons-extended（工具栏用文字按钮）；JSON 用 Android 内置 `org.json`，无第三方重型依赖 |
 
 ## 5. 数据模型与存储布局
 ### 5.1 私有目录布局
