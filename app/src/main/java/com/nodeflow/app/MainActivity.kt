@@ -59,10 +59,13 @@ private fun NodeFlowApp(
         topBar = {
             TopToolBar(
                 title = "NodeFlow",
-                isDirty = false, // 待保存标记点：state/ 模块接入后绑定 isDirty
+                isDirty = editorState.isDirty,
+                isConnectionMode = editorState.connectionMode,
                 isDarkTheme = isDarkTheme,
-                onToggleTheme = onToggleTheme,
+                onAddNode = { editorState.addNodeAtViewportCenter() },
+                onToggleConnection = { editorState.toggleConnectionMode() },
                 onFit = { editorState.fitToContent() },
+                onToggleTheme = onToggleTheme,
             )
         },
         bottomBar = {

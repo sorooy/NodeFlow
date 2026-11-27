@@ -1,0 +1,200 @@
+package com.nodeflow.app.canvas
+
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.SideEffect
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.PointMode
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.unit.dp
+import com.nodeflow.app.state.EditorState
+import com.nodeflow.app.ui.theme.NodeFlowThemeDefaults
+import com.nodeflow.app.util.CoordinateTransformer
+import kotlin.math.ceil
+import kotlin.math.floor
+import kotlin.math.roundToInt
+
+/** 点阵间距（世界 dp） */
+private const val GRID_SPACING_DP = 24f
+
+/**
+ * 流程画布：点阵网格 + 连线层 + 节点层 + 统一手势路由（点按/拖拽/双指）+ 缩放覆盖层。
+ * 手势边界（RULES §2.6）：点按与单指拖拽先做节点命中，命中则拖节点，否则操作视口；
+ * 双指一律缩放/平移视口。全部换算走 CoordinateTransformer。
+ */
+@Composable
+fun FlowCanvas(
+    state: EditorState,
+    modifier: Modifier = Modifier,
+) {
+    val density = LocalDensity.current.density
+    val colors = NodeFlowThemeDefaults.colors
+    val primary = MaterialTheme.colorScheme.primary
+
+    SideEffect { state.reportDensity(density) }
+
+    Box(modifier = modifier) {
+        Canvas(
+            modifier = Modifier
+                .fillMaxSize()
+                .onSizeChanged(state::reportCanvasSize)
+                .pointerInput(Unit) {
+                    awaitEachGesture {
+                        val down = awaitFirstDown(requireUnconsumed = false)
+                        val downPos = down.position
+                        val hitNodeId = state.nodeAtScreen(downPos.x, downPos.y)?.id
+                        // 连线模式下拖动一律操作视口，避免与选起点冲突
+                        var dragNodeId: String? = if (state.connectionMode) null else hitNodeId
+                        var totalMove = 0f
+                        var dragStarted = false
+                        var multiTouch = false
+
+                        while (true) {
+                            val event = awaitPointerEvent()
+                            val pressed = event.changes.filter { it.pressed }
+                            if (pressed.isEmpty()) {
+                                if (!dragStarted && !multiTouch) {
+                                    state.handleTap(downPos.x, downPos.y)
+                                }
+                                break
+                            }
+                            if (pressed.size >= 2) {
+                                multiTouch = true
+                                dragNodeId = null
+                                val a = pressed[0]
+                                val b = pressed[1]
+                                val prevDist = (a.previousPosition - b.previousPosition).getDistance()
+                                val curDist = (a.position - b.position).getDistance()
+                                val zoom = if (prevDist > 1f) curDist / prevDist else 1f
+                                val prevCentroid = (a.previousPosition + b.previousPosition) / 2f
+                                val curCentroid = (a.position + b.position) / 2f
+                                state.applyGesture(curCentroid, curCentroid - prevCentroid, zoom)
+                                event.changes.forEach { it.consume() }
+                            } else {
+                                val change = pressed[0]
+                                val delta = change.position - change.previousPosition
+                                totalMove += delta.getDistance()
+                                if (totalMove > viewConfiguration.touchSlop) dragStarted = true
+                                if (dragStarted) {
+                                    val target = dragNodeId
+                                    if (target != null) {
+                                        state.moveNodeBy(target, delta)
+                                    } else {
+                                        state.applyGesture(Offset.Zero, delta, 1f)
+                                    }
+                                }
+                                change.consume()
+                            }
+                        }
+                    }
+                },
+        ) {
+            val vp = state.viewport
+
+            // ---- 点阵网格 ----
+            val worldLeft = CoordinateTransformer.screenToWorld(0f, vp.scale, vp.offsetX, density)
+            val worldTop = CoordinateTransformer.screenToWorld(0f, vp.scale, vp.offsetY, density)
+            val worldRight = CoordinateTransformer.screenToWorld(size.width, vp.scale, vp.offsetX, density)
+            val worldBottom = CoordinateTransformer.screenToWorld(size.height, vp.scale, vp.offsetY, density)
+
+            var spacingDp = GRID_SPACING_DP
+            val baseSpacingPx = CoordinateTransformer.worldSizeToScreen(GRID_SPACING_DP, vp.scale, density)
+            val minSpacingPx = 10.dp.toPx()
+            if (baseSpacingPx < minSpacingPx) {
+                spacingDp = GRID_SPACING_DP * ceil(minSpacingPx / baseSpacingPx)
+            }
+
+            val startX = floor(worldLeft / spacingDp)
+            val startY = floor(worldTop / spacingDp)
+            val points = ArrayList<Offset>()
+            var worldY = startY * spacingDp
+            while (worldY <= worldBottom) {
+                var worldX = startX * spacingDp
+                while (worldX <= worldRight) {
+                    points += Offset(
+                        CoordinateTransformer.worldToScreen(worldX, vp.scale, vp.offsetX, density),
+                        CoordinateTransformer.worldToScreen(worldY, vp.scale, vp.offsetY, density),
+                    )
+                    worldX += spacingDp
+                }
+                worldY += spacingDp
+            }
+            drawPoints(
+                points = points,
+                pointMode = PointMode.Points,
+                color = colors.canvasDot,
+                strokeWidth = 2.dp.toPx(),
+            )
+
+            // ---- 连线层（先画，节点覆盖端点）----
+            val nodeById = state.nodes.associateBy { it.id }
+            for (edge in state.edges) {
+                val source = nodeById[edge.sourceId] ?: continue
+                val target = nodeById[edge.targetId] ?: continue
+                drawEdge(edge, source, target, vp, density, colors)
+            }
+
+            // ---- 节点层 ----
+            for (node in state.nodes) {
+                drawNode(
+                    node = node,
+                    viewport = vp,
+                    density = density,
+                    colors = colors,
+                    isSelected = node.id == state.selectedNodeId,
+                    isConnectionSource = node.id == state.pendingEdgeSourceId,
+                    primary = primary,
+                )
+            }
+        }
+
+        // ---- 右下角：缩放百分比 + 快捷缩放按钮 ----
+        Row(
+            modifier = Modifier
+                .align(Alignment.BottomEnd)
+                .padding(12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+            Surface(
+                shape = MaterialTheme.shapes.small,
+                shadowElevation = 2.dp,
+                color = MaterialTheme.colorScheme.surface,
+            ) {
+                Text(
+                    text = "${(state.viewport.scale * 100).roundToInt()}%",
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+                )
+            }
+            Surface(shape = CircleShape, shadowElevation = 2.dp, color = MaterialTheme.colorScheme.surface) {
+                IconButton(onClick = { state.zoomBy(EditorState.ZOOM_STEP) }) {
+                    Text("+")
+                }
+            }
+            Surface(shape = CircleShape, shadowElevation = 2.dp, color = MaterialTheme.colorScheme.surface) {
+                IconButton(onClick = { state.zoomBy(1f / EditorState.ZOOM_STEP) }) {
+                    Text("−")
+                }
+            }
+        }
+    }
+}
