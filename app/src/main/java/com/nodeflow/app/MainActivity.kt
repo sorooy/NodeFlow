@@ -30,6 +30,7 @@ import com.nodeflow.app.ui.screens.EditorScreen
 import com.nodeflow.app.ui.screens.MoreScreen
 import com.nodeflow.app.ui.screens.SavedListScreen
 import com.nodeflow.app.ui.theme.NodeFlowTheme
+import com.nodeflow.app.ui.theme.NodeFlowThemeDefaults
 import kotlinx.coroutines.launch
 
 /** 触发未保存确认后、确认完成前待执行的动作（PRD §3） */
@@ -70,7 +71,10 @@ private fun NodeFlowApp(
 ) {
     val context = LocalContext.current
     val repository = remember { DiagramRepository(context.filesDir) }
-    val controller = remember { EditorController(editorState, repository) }
+    val canvasColors = NodeFlowThemeDefaults.colors
+    val controller = remember(canvasColors) {
+        EditorController(editorState, repository, canvasColors)
+    }
     val scope = rememberCoroutineScope()
 
     var showSaveNameDialog by remember { mutableStateOf(false) }
@@ -136,7 +140,10 @@ private fun NodeFlowApp(
         ) {
             when (selectedTab) {
                 BottomTab.EDITOR -> EditorScreen(state = editorState)
-                BottomTab.SAVED -> SavedListScreen()
+                BottomTab.SAVED -> SavedListScreen(
+                    controller = controller,
+                    onOpenDiagram = { onTabSelected(BottomTab.EDITOR) },
+                )
                 BottomTab.MORE -> MoreScreen()
             }
         }

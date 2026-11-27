@@ -5,6 +5,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.unit.IntSize
+import com.nodeflow.app.model.Diagram
 import com.nodeflow.app.model.FlowEdge
 import com.nodeflow.app.model.FlowNode
 import com.nodeflow.app.model.ViewportState
@@ -139,6 +140,31 @@ class EditorState {
         pendingEdgeSourceId = null
         nodeEditTargetId = null
         isDirty = false
+    }
+
+    /** 从已保存图档恢复编辑状态并绑定文件（文件列表「打开」，PRD §4） */
+    fun restoreFromDiagram(diagram: Diagram, fileId: String, fileName: String) {
+        nodes = diagram.nodes
+        edges = diagram.edges
+        viewport = diagram.viewport
+        activeFileId = fileId
+        activeFileName = fileName
+        selectedNodeId = null
+        pendingEdgeSourceId = null
+        nodeEditTargetId = null
+        edgeLabelRequest = null
+        isDirty = false
+    }
+
+    /** 解除文件绑定（画布内容保留；文件被删除后再次保存将走新文件流程） */
+    fun unbindFile() {
+        activeFileId = null
+        activeFileName = null
+    }
+
+    /** 重命名后同步当前绑定的文件名显示 */
+    fun renameActiveFile(newName: String) {
+        if (activeFileId != null) activeFileName = newName
     }
 
     private fun markDirty() {

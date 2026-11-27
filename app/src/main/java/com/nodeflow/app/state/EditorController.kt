@@ -1,19 +1,27 @@
 package com.nodeflow.app.state
 
+import androidx.compose.ui.graphics.ImageBitmap
+import com.nodeflow.app.canvas.DiagramExportRenderer
 import com.nodeflow.app.model.Diagram
+import com.nodeflow.app.model.SavedFileItem
 import com.nodeflow.app.storage.DiagramRepository
+import com.nodeflow.app.ui.theme.NodeFlowColors
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.util.UUID
 
+/** 重命名结果：重名由存储层预检返回 DUPLICATE（PRD §4 空名/重名需提示） */
+enum class RenameResult { SUCCESS, DUPLICATE, FAILURE }
+
 /**
  * 编辑流程控制器：串联 EditorState 与 DiagramRepository（架构 §6 数据流向）。
  * 保存策略（PRD §3）：新草稿首次保存引导命名创建新记录；已打开文件直接回写原文件。
- * IO 在 Dispatchers.IO 执行，成功后统一经 markSaved 重置待保存点。
+ * IO 在 Dispatchers.IO 执行，成功后统一经 markSaved 重置待保存点并生成缩略图。
  */
 class EditorController(
     private val state: EditorState,
     private val repository: DiagramRepository,
+    private val themeColors: NodeFlowColors,
 ) {
     val isDirty: Boolean get() = state.isDirty
 
@@ -33,7 +41,10 @@ class EditorController(
             updatedAt = now,
         )
         repository.save(diagram).isSuccess.also { ok ->
-            if (ok) state.markSaved(diagram.id, name)
+            if (ok) {
+                state.markSaved(diagram.id, name)
+                generateThumbnail(diagram)
+            }
         }
     }
 
@@ -53,10 +64,72 @@ class EditorController(
             updatedAt = System.currentTimeMillis(),
         )
         repository.save(diagram).isSuccess.also { ok ->
-            if (ok) state.markSaved(id, name)
+            if (ok) {
+                state.markSaved(id, name)
+                generateThumbnail(diagram)
+            }
         }
     }
 
     /** 清空画布成为新草稿 */
     fun clearCanvas() = state.clearForNewDraft()
+
+    // ---- 文件列表管理（PRD §4）----
+
+    /** 已保存文件列表（按更新时间倒序） */
+    suspend fun list(): List<SavedFileItem> = withContext(Dispatchers.IO) { repository.list() }
+
+    /** 读取单个缩略图；缺失返回 null（列表占位显示） */
+    suspend fun loadThumbnail(id: String): ImageBitmap? =
+        withContext(Dispatchers.IO) { repository.loadThumbnail(id) }
+
+    /** 读取图档原始数据（导出渲染用） */
+    suspend fun readDiagram(id: String): Diagram? =
+        withContext(Dispatchers.IO) { repository.load(id) }
+
+    /** 打开图档：恢复画布并绑定文件 */
+    suspend fun load(item: SavedFileItem): Boolean = withContext(Dispatchers.IO) {
+        val diagram = repository.load(item.id) ?: return@withContext false
+        state.restoreFromDiagram(diagram, item.id, item.name)
+        true
+    }
+
+    /** 重命名：重名预检 + 更新图档与索引 */
+    suspend fun rename(item: SavedFileItem, newName: String): RenameResult =
+        withContext(Dispatchers.IO) {
+            if (repository.list().any { it.id != item.id && it.name == newName.trim() }) {
+                return@withContext RenameResult.DUPLICATE
+            }
+            when (repository.rename(item.id, newName.trim()).isSuccess) {
+                true -> {
+                    state.renameActiveFile(newName.trim())
+                    RenameResult.SUCCESS
+                }
+                else -> RenameResult.FAILURE
+            }
+        }
+
+    /** 删除图档（含缩略图）；删除的是当前绑定文件时解除绑定 */
+    suspend fun delete(item: SavedFileItem): Boolean = withContext(Dispatchers.IO) {
+        val ok = repository.delete(item.id).isSuccess
+        if (ok && state.activeFileId == item.id) state.unbindFile()
+        ok
+    }
+
+    /** 保存成功后生成并落盘缩略图（512px、24dp 留白，架构 §7）；失败降级为列表占位，不影响主数据 */
+    private suspend fun generateThumbnail(diagram: Diagram) {
+        val bitmap = DiagramExportRenderer.render(
+            diagram = diagram,
+            colors = themeColors,
+            background = themeColors.canvasBackground,
+            maxLongestPx = THUMBNAIL_MAX_PX,
+            marginWorldDp = THUMBNAIL_MARGIN_DP,
+        ) ?: return
+        repository.saveThumbnail(diagram.id, bitmap)
+    }
+
+    companion object {
+        const val THUMBNAIL_MAX_PX = 512
+        const val THUMBNAIL_MARGIN_DP = 24f
+    }
 }
