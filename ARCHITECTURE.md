@@ -1,0 +1,81 @@
+# 技术架构文档（ARCHITECTURE.md）—— NodeFlow
+
+## 1. 技术选型与存储边界
+- **应用标识：** `NodeFlow`（建议包名 `com.nodeflow.app`）
+- **开发语言与 UI 框架：** Kotlin + Jetpack Compose（适配 Android 平板大屏、多手势与主题切换）。
+- **私有存储层：** 所有图表数据（JSON）、缩略图及元数据均保存在应用私有目录（`context.filesDir/nodeflow_diagrams/`），不依赖外部公共目录与网络同步。
+- **导出层：** 将图表内容渲染至离屏 `Canvas` / `Bitmap` 并编码输出图片（PNG），供分享或导出使用。
+
+## 2. 目录结构
+```text
+app/src/main/java/com/nodeflow/app/
+├── MainActivity.kt              # NodeFlow 入口、主题挂载、底部导航与页面切换
+├── model/                       # 数据模型（Diagram, FlowNode, FlowEdge, ViewportState, SavedFileItem）
+├── state/                       # 编辑器状态、待保存状态（isDirty）、当前绑定文件 ID 与历史栈
+├── canvas/                      # 点阵画布、节点拖拽与命中、连线路由、自动排版与导出绘制
+├── ui/
+│   ├── components/              # 顶部工具栏（含待保存点）、底部导航栏、重命名/删除/未保存确认弹窗
+│   ├── screens/                 # 编辑器页、已保存文件列表页、更多设置页
+│   └── theme/                   # 浅色/深色主题与语义化颜色 Token
+├── storage/                     # 私有目录文件读写、重命名、删除、缩略图生成与 PNG 导出
+└── util/                        # 屏幕坐标 <-> 世界坐标转换、几何与校验工具
+```
+
+## 3. 坐标与主题策略
+- **坐标系统：** 节点坐标与尺寸统一存储为世界坐标（单位 dp）；连线锚点不落盘，绘制与命中时按两节点矩形边界在世界坐标系实时计算（自动路由，节点移动时连线自动跟随）。交互命中与画布绘制均通过视口偏移（offset）与缩放比例（scale）经统一的坐标转换工具完成换算。
+- **主题策略：** 配色由 AI 结合清爽现代的流程图视觉风格统一设计，语义化颜色 Token 封装于 `ui/theme/`，完整支持浅色与深色模式切换，组件内不写死孤立色值。
+
+## 4. 版本基线
+| 项 | 值 | 备注 |
+| --- | --- | --- |
+| Gradle wrapper | 9.3.1 | 本机 `GRADLE_USER_HOME` 已缓存 |
+| AGP / Kotlin | 9.1.1 / 2.2.10 | Kotlin Compose 编译器插件 |
+| Compose BOM / activity-compose | 2025.06.01 / 1.10.1 | 与参考工程 demo-app 一致 |
+| SDK | compileSdk 36 / targetSdk 36 / minSdk 26 | 覆盖 Android 8.0+ 平板 |
+| JDK | 17（`JAVA_HOME` 指向 jdk17） | 构建工具链 |
+| 依赖边界 | 仅官方库：`compose ui` / `material3` / `ui-tooling-preview` / `activity-compose` | 不引入 material-icons-extended（工具栏用文字按钮），JSON 用 Android 内置 `org.json`，无第三方重型依赖 |
+
+## 5. 数据模型与存储布局
+### 5.1 私有目录布局
+```text
+filesDir/nodeflow_diagrams/
+├── index.json            # SavedFileItem 列表，列表页一次读取
+└── <uuid>/
+    ├── diagram.json      # 图数据（含 viewport）
+    └── thumb.png         # 缩略图（保存成功后生成）
+```
+
+### 5.2 核心类型（Kotlin，`model/`）
+```kotlin
+data class Diagram(id, name, nodes, edges, viewport, createdAt, updatedAt)
+data class FlowNode(id, x, y, width, height, text, shape, colorToken: String?)   // x/y 为节点左上角世界坐标，默认尺寸 160x64
+enum class NodeShape { RECTANGLE, ROUNDED_RECTANGLE, DIAMOND }
+data class FlowEdge(id, sourceId, targetId, label: String?)                       // sourceId/targetId 指向节点 id
+data class ViewportState(offsetX, offsetY, scale)                                 // scale ∈ [0.25, 4]，默认 1
+data class SavedFileItem(id, name, createdAt, updatedAt)                          // index.json 条目
+```
+
+### 5.3 JSON 格式（均带 `version: 1` 便于后续迁移）
+```json
+// diagram.json
+{
+  "version": 1, "id": "<uuid>", "name": "<文件名>",
+  "createdAt": 0, "updatedAt": 0,
+  "viewport": { "offsetX": 0, "offsetY": 0, "scale": 1.0 },
+  "nodes": [ { "id": "<uuid>", "x": 0, "y": 0, "width": 160, "height": 64,
+               "text": "", "shape": "ROUNDED_RECTANGLE", "colorToken": null } ],
+  "edges": [ { "id": "<uuid>", "sourceId": "<uuid>", "targetId": "<uuid>", "label": null } ]
+}
+// index.json
+{ "version": 1, "files": [ { "id": "<uuid>", "name": "<文件名>", "createdAt": 0, "updatedAt": 0 } ] }
+```
+序列化统一走 `storage/` 封装层（org.json 手写读写），`model/` 不含 IO 逻辑。
+
+## 6. 状态流向与渲染管线
+- **单一状态源：** `state/EditorState` 持有 `nodes / edges / viewport / isDirty / activeFileId / activeFileName`（Compose State），撤销/重做历史栈（V2）亦挂于此。
+- **流向：** UI 事件（手势/按钮）→ `state/` 状态变更 → `canvas/` 只读 state 渲染与命中计算 → 保存时由 `state/` 快照交给 `storage/` 落盘 → 成功后重置 `isDirty`。
+- **边界：** `storage/` 只碰磁盘、不持有编辑状态；UI 层不直接调用 `storage/`；`canvas/` 不依赖 Compose 页面组件。
+
+## 7. 缩略图与导出规格
+- **缩略图：** 保存成功后生成；内容包围盒 + 24dp 留白；最长边 ≤ 512px；PNG；背景色随当前主题。
+- **PNG 导出：** 走系统 SAF「保存到设备」对话框（`ACTION_CREATE_DOCUMENT`，零权限，文件名默认 `<name>.png`）；内容包围盒 + 48dp 留白；2 倍渲染，最长边 ≤ 2048px；背景色随当前主题，避免深色模式下内容不可见或被裁切。
