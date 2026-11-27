@@ -13,11 +13,12 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.unit.dp
 import com.nodeflow.app.state.EditorState
+import com.nodeflow.app.ui.S
 import com.nodeflow.app.ui.theme.NodeFlowThemeDefaults
 
 /**
  * 节点编辑弹窗：修改文本 / 删除节点 / 取消。
- * 删除会级联删除该节点关联的连线（EditorState.deleteNode）。
+ * 删除会级联删除该节点关联的连线（EditorState.deleteNode，可撤销恢复）。
  */
 @Composable
 fun NodeEditDialog(state: EditorState) {
@@ -28,24 +29,24 @@ fun NodeEditDialog(state: EditorState) {
 
     AlertDialog(
         onDismissRequest = { state.cancelNodeEdit() },
-        title = { Text("编辑节点") },
+        title = { Text(S.editNodeTitle) },
         text = {
             OutlinedTextField(
                 value = text,
                 onValueChange = { text = it },
                 singleLine = true,
-                label = { Text("节点文本") },
+                label = { Text(S.nodeTextLabel) },
             )
         },
         confirmButton = {
-            TextButton(onClick = { state.confirmNodeEdit(text) }) { Text("确定") }
+            TextButton(onClick = { state.confirmNodeEdit(text) }) { Text(S.ok) }
         },
         dismissButton = {
             Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                 TextButton(onClick = { state.deleteNodeFromEdit() }) {
-                    Text("删除", color = colors.danger)
+                    Text(S.delete, color = colors.danger)
                 }
-                TextButton(onClick = { state.cancelNodeEdit() }) { Text("取消") }
+                TextButton(onClick = { state.cancelNodeEdit() }) { Text(S.cancel) }
             }
         },
     )

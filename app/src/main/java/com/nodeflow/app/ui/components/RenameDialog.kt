@@ -9,6 +9,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import com.nodeflow.app.ui.S
 
 /**
  * 重命名弹窗（PRD §4）：预填原名，支持取消且不改动原名称；空名称禁用确定。
@@ -24,23 +25,23 @@ fun RenameDialog(
 
     AlertDialog(
         onDismissRequest = onCancel,
-        title = { Text("重命名") },
+        title = { Text(S.renameTitle) },
         text = {
             OutlinedTextField(
                 value = name,
                 onValueChange = { name = it },
                 singleLine = true,
-                label = { Text("文件名") },
+                label = { Text(S.filename) },
             )
         },
         confirmButton = {
             TextButton(
                 onClick = { onConfirm(name.trim()) },
                 enabled = name.isNotBlank(),
-            ) { Text("确定") }
+            ) { Text(S.ok) }
         },
         dismissButton = {
-            TextButton(onClick = onCancel) { Text("取消") }
+            TextButton(onClick = onCancel) { Text(S.cancel) }
         },
     )
 }

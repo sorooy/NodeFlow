@@ -9,9 +9,10 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import com.nodeflow.app.ui.S
 
 /**
- * 新草稿首次保存命名弹窗（PRD §3）：确定前可取消；空名称禁止确定。
+ * 新草稿首次保存命名弹窗（PRD §3）：确定前可取消；空名称禁用确定。
  * 注意：输入法弹出会顶起对话框，确认按钮位置随布局变化。
  */
 @Composable
@@ -24,23 +25,23 @@ fun SaveNameDialog(
 
     AlertDialog(
         onDismissRequest = onCancel,
-        title = { Text("保存流程图") },
+        title = { Text(S.saveTitle) },
         text = {
             OutlinedTextField(
                 value = name,
                 onValueChange = { name = it },
                 singleLine = true,
-                label = { Text("文件名") },
+                label = { Text(S.filename) },
             )
         },
         confirmButton = {
             TextButton(
                 onClick = { onConfirm(name.trim()) },
                 enabled = name.isNotBlank(),
-            ) { Text("确定") }
+            ) { Text(S.ok) }
         },
         dismissButton = {
-            TextButton(onClick = onCancel) { Text("取消") }
+            TextButton(onClick = onCancel) { Text(S.cancel) }
         },
     )
 }

@@ -1,0 +1,150 @@
+package com.nodeflow.app.ui
+
+import android.content.Context
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+
+/**
+ * 应用语言（V2 多语言）：中文 / English 双语，顶栏按钮即时切换，
+ * 选择通过 SharedPreferences 记忆（下次启动保持）。
+ * 文案统一从 [S] 读取，禁止在组件内写死中文（RULES：多语言覆盖）。
+ */
+object AppLang {
+
+    enum class Lang { ZH, EN }
+
+    var current by mutableStateOf(Lang.ZH)
+        private set
+
+    private const val PREFS = "nodeflow_settings"
+    private const val KEY = "language"
+
+    fun init(context: Context) {
+        val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        current = prefs.getString(KEY, null)
+            ?.let { stored -> runCatching { Lang.valueOf(stored) }.getOrDefault(Lang.ZH) }
+            ?: Lang.ZH
+    }
+
+    fun toggle(context: Context) {
+        current = if (current == Lang.ZH) Lang.EN else Lang.ZH
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+            .edit().putString(KEY, current.name).apply()
+    }
+}
+
+/** 双语文案表。组件内一律引用 S.xxx，随 AppLang.current 即时切换。 */
+object S {
+    private fun pick(zh: String, en: String): String =
+        if (AppLang.current == AppLang.Lang.ZH) zh else en
+
+    // 顶栏
+    val undo get() = pick("撤销", "Undo")
+    val redo get() = pick("重做", "Redo")
+    val save get() = pick("保存", "Save")
+    val add get() = pick("添加", "Add")
+    val connect get() = pick("连接", "Connect")
+    val connecting get() = pick("连接中", "Connecting")
+    val arrange get() = pick("整理", "Tidy")
+    val template get() = pick("模板", "Template")
+    val fit get() = pick("适应", "Fit")
+    val clear get() = pick("清除", "Clear")
+    val export get() = pick("导出", "Export")
+    val themeDark get() = pick("深色", "Dark")
+    val themeLight get() = pick("浅色", "Light")
+    val langButton get() = pick("EN", "中文")
+
+    // 属性面板
+    val panelFill get() = pick("填充", "Fill")
+    val panelBorder get() = pick("边框", "Border")
+    val panelText get() = pick("文字", "Text")
+    val panelEditText get() = pick("编辑文本", "Edit Text")
+    val panelShape get() = pick("形状", "Shape")
+    val panelDelete get() = pick("删除", "Delete")
+    fun shapeRounded() = pick("圆角", "Rounded")
+    fun shapeRect() = pick("矩形", "Rect")
+    fun shapeDiamond() = pick("菱形", "Diamond")
+    fun shapePill() = pick("胶囊", "Pill")
+
+    // 通用弹窗
+    val ok get() = pick("确定", "OK")
+    val cancel get() = pick("取消", "Cancel")
+    val delete get() = pick("删除", "Delete")
+    val discard get() = pick("放弃更改", "Discard")
+
+    // 保存 / 重命名 / 删除 / 未保存确认
+    val saveTitle get() = pick("保存流程图", "Save Flowchart")
+    val filename get() = pick("文件名", "Name")
+    val editNodeTitle get() = pick("编辑节点", "Edit Node")
+    val nodeTextLabel get() = pick("节点文本", "Node text")
+    val renameTitle get() = pick("重命名", "Rename")
+    val deleteTitle get() = pick("删除流程图", "Delete Flowchart")
+    fun deleteMsg(name: String) = pick(
+        "将删除「$name」及其缩略图，此操作不可恢复。确定删除吗？",
+        "This will delete \"$name\" and its thumbnail. This cannot be undone. Delete?",
+    )
+    val unsavedTitle get() = pick("未保存的更改", "Unsaved Changes")
+    val unsavedMsg get() = pick(
+        "当前图档存在未保存的修改，继续前要保存吗？",
+        "This flowchart has unsaved changes. Save before continuing?",
+    )
+
+    // 模板 / 导出
+    val templateTitle get() = pick("选择模板", "Choose a Template")
+    val tplBlank get() = pick("空白画布", "Blank Canvas")
+    val tplBasic get() = pick("基础流程", "Basic Flow")
+    val tplApproval get() = pick("审批流", "Approval Flow")
+    val exportTitle get() = pick("导出 / 导入", "Export / Import")
+    val exportPng get() = pick("导出 PNG（当前画布）", "Export PNG (canvas)")
+    val exportSvg get() = pick("导出 SVG（当前画布）", "Export SVG (canvas)")
+    val exportJson get() = pick("导出 JSON（当前画布）", "Export JSON (canvas)")
+    val importJson get() = pick("导入 JSON 到画布", "Import JSON to canvas")
+
+    // 已保存列表
+    val tabEditor get() = pick("编辑器", "Editor")
+    val tabSaved get() = pick("已保存", "Saved")
+    val listTitle get() = pick("已保存的流程图", "Saved Flowcharts")
+    val listLoading get() = pick("正在加载…", "Loading…")
+    val listEmpty get() = pick("暂无已保存的流程图", "No saved flowcharts yet")
+    val listEmptyHint get() = pick(
+        "在编辑器中绘制后，点击标题旁的待保存点即可保存",
+        "Draw in the editor, then tap the dot next to the title to save",
+    )
+    val thumbNone get() = pick("无预览", "No preview")
+    fun updatedAt(time: String) = pick("更新于 $time", "Updated $time")
+    val menuOpen get() = pick("打开", "Open")
+    val menuRename get() = pick("重命名", "Rename")
+    val menuExportPng get() = pick("导出 PNG", "Export PNG")
+    val menuDelete get() = pick("删除", "Delete")
+    val footer get() = pick(
+        "NodeFlow v0.1.0 · 离线应用：图表保存在应用私有目录，无需网络与登录",
+        "NodeFlow v0.1.0 · Offline: diagrams are stored in the app's private directory",
+    )
+
+    // Toast / 提示
+    fun savedAs(name: String) = pick("已保存「$name」", "Saved \"$name\"")
+    val savedPlain get() = pick("已保存", "Saved")
+    val saveFailed get() = pick("保存失败，请重试", "Save failed, please retry")
+    fun opened(name: String) = pick("已打开「$name」", "Opened \"$name\"")
+    val openFailed get() = pick("打开失败：图档缺失或已损坏", "Open failed: diagram missing or corrupted")
+    fun renamedTo(name: String) = pick("已重命名为「$name」", "Renamed to \"$name\"")
+    val renameDuplicate get() = pick("已存在同名文件，请换个名称", "Name already exists, pick another")
+    val renameFailed get() = pick("重命名失败，请重试", "Rename failed, please retry")
+    fun deleted(name: String) = pick("已删除「$name」", "Deleted \"$name\"")
+    val deleteFailed get() = pick("删除失败，请重试", "Delete failed, please retry")
+    val exportedPng get() = pick("已导出 PNG", "PNG exported")
+    val exportedSvg get() = pick("已导出 SVG", "SVG exported")
+    val exportedJson get() = pick("已导出 JSON", "JSON exported")
+    val exportReadFailed get() = pick("图档读取失败", "Failed to read diagram")
+    val exportEmpty get() = pick("画布为空，暂无可导出内容", "Canvas is empty, nothing to export")
+    fun exportWriteFailed(reason: String) = pick("导出失败：$reason", "Export failed: $reason")
+    val importedJson get() = pick("已导入 JSON", "JSON imported")
+    val importFailed get() = pick("导入失败：JSON 无效", "Import failed: invalid JSON")
+    val edgeLabelTitle get() = pick("连线标签", "Edge Label")
+    val edgeLabelMsg get() = pick(
+        "已选定起点与终点，可输入标签（如 Yes / No），留空则不添加标签。",
+        "Source and target selected. Optionally enter a label (e.g. Yes / No); leave empty for none.",
+    )
+    val edgeLabelHint get() = pick("标签（可留空）", "Label (optional)")
+}

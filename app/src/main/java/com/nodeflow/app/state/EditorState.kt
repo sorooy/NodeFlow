@@ -5,6 +5,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.unit.IntSize
+import com.nodeflow.app.canvas.LayoutManager
 import com.nodeflow.app.model.Diagram
 import com.nodeflow.app.model.FlowEdge
 import com.nodeflow.app.model.FlowNode
@@ -114,6 +115,49 @@ class EditorState {
         x = CoordinateTransformer.screenToWorld(canvasSize.width / 2f, viewport.scale, viewport.offsetX, density),
         y = CoordinateTransformer.screenToWorld(canvasSize.height / 2f, viewport.scale, viewport.offsetY, density),
     )
+
+    /** 「整理」：分层自动排版（单条历史记录），完成后自动适配视口 */
+    fun applyAutoLayout() {
+        if (canvasSize == IntSize.Zero || nodes.size < 2) return
+        val arranged = LayoutManager.arrange(nodes, edges)
+        if (arranged == nodes) return
+        recordHistory()
+        nodes = arranged
+        fitToContent()
+    }
+
+    /** 载入预设模板（作为未保存新草稿：基线为空，待保存点亮起；可撤销） */
+    fun loadTemplate(nodes: List<FlowNode>, edges: List<FlowEdge>) {
+        if (canvasSize == IntSize.Zero) return
+        recordHistory()
+        this.nodes = nodes
+        this.edges = edges
+        viewport = ViewportState(
+            offsetX = canvasSize.width / 2f,
+            offsetY = canvasSize.height / 2f,
+            scale = 1f,
+        )
+        selectedNodeId = null
+        pendingEdgeSourceId = null
+        nodeEditTargetId = null
+        edgeLabelRequest = null
+    }
+
+    /** 导入 JSON 图档：作为未绑定草稿载入（不覆盖任何已有文件，保存时走新建） */
+    fun restoreUnbound(diagram: Diagram) {
+        nodes = diagram.nodes
+        edges = diagram.edges
+        viewport = diagram.viewport
+        activeFileId = null
+        activeFileName = null
+        selectedNodeId = null
+        pendingEdgeSourceId = null
+        nodeEditTargetId = null
+        edgeLabelRequest = null
+        undoStack = emptyList()
+        redoStack = emptyList()
+        savedContent = ContentSnapshot(diagram.nodes, diagram.edges)
+    }
 
     // ---- 图内容 ----
 

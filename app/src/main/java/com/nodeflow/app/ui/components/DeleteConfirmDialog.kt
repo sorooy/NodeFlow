@@ -4,6 +4,7 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import com.nodeflow.app.ui.S
 import com.nodeflow.app.ui.theme.NodeFlowThemeDefaults
 
 /**
@@ -17,15 +18,15 @@ fun DeleteConfirmDialog(
 ) {
     AlertDialog(
         onDismissRequest = onCancel,
-        title = { Text("删除流程图") },
-        text = { Text("将删除「$fileName」及其缩略图，此操作不可恢复。确定删除吗？") },
+        title = { Text(S.deleteTitle) },
+        text = { Text(S.deleteMsg(fileName)) },
         confirmButton = {
             TextButton(onClick = onConfirm) {
-                Text("删除", color = NodeFlowThemeDefaults.colors.danger)
+                Text(S.delete, color = NodeFlowThemeDefaults.colors.danger)
             }
         },
         dismissButton = {
-            TextButton(onClick = onCancel) { Text("取消") }
+            TextButton(onClick = onCancel) { Text(S.cancel) }
         },
     )
 }

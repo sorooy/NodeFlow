@@ -16,6 +16,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.nodeflow.app.state.EditorState
+import com.nodeflow.app.ui.S
 
 /**
  * 连线标签弹窗：起点与终点已选定，输入可选标签（如 Yes / No）。
@@ -28,11 +29,11 @@ fun EdgeLabelDialog(state: EditorState) {
 
     AlertDialog(
         onDismissRequest = { state.cancelEdgeLabel() },
-        title = { Text("连线标签") },
+        title = { Text(S.edgeLabelTitle) },
         text = {
             Column {
                 Text(
-                    text = "已选定起点与终点，可输入标签（如 Yes / No），留空则不添加标签。",
+                    text = S.edgeLabelMsg,
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -41,15 +42,15 @@ fun EdgeLabelDialog(state: EditorState) {
                     value = label,
                     onValueChange = { label = it },
                     singleLine = true,
-                    label = { Text("标签（可留空）") },
+                    label = { Text(S.edgeLabelHint) },
                 )
             }
         },
         confirmButton = {
-            TextButton(onClick = { state.confirmEdgeLabel(label) }) { Text("确定") }
+            TextButton(onClick = { state.confirmEdgeLabel(label) }) { Text(S.ok) }
         },
         dismissButton = {
-            TextButton(onClick = { state.cancelEdgeLabel() }) { Text("取消") }
+            TextButton(onClick = { state.cancelEdgeLabel() }) { Text(S.cancel) }
         },
     )
 }

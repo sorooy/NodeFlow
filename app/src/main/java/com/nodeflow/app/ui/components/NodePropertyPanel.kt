@@ -24,6 +24,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import com.nodeflow.app.model.NodeShape
 import com.nodeflow.app.state.EditorState
+import com.nodeflow.app.ui.S
 import com.nodeflow.app.ui.theme.NodeFlowThemeDefaults
 import com.nodeflow.app.ui.theme.NodePalette
 
@@ -49,21 +50,21 @@ fun NodePropertyPanel(
     ) {
         Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp)) {
             TokenRow(
-                label = "填充",
+                label = S.panelFill,
                 tokens = NodePalette.fillTokens,
                 selected = node.fillColorToken,
                 colorOf = { NodePalette.fillColor(it, colors) },
                 onSelect = { state.setNodeFillColor(node.id, it) },
             )
             TokenRow(
-                label = "边框",
+                label = S.panelBorder,
                 tokens = NodePalette.borderTokens,
                 selected = node.borderColorToken,
                 colorOf = { NodePalette.borderColor(it, colors) },
                 onSelect = { state.setNodeBorderColor(node.id, it) },
             )
             TokenRow(
-                label = "文字",
+                label = S.panelText,
                 tokens = NodePalette.textTokens,
                 selected = node.textColorToken,
                 colorOf = { NodePalette.textColor(it, colors) },
@@ -76,12 +77,12 @@ fun NodePropertyPanel(
                     .padding(top = 4.dp),
                 horizontalArrangement = Arrangement.spacedBy(4.dp, Alignment.End),
             ) {
-                TextButton(onClick = { state.openNodeEditor() }) { Text("编辑文本") }
+                TextButton(onClick = { state.openNodeEditor() }) { Text(S.panelEditText) }
                 TextButton(onClick = { state.cycleNodeShape(node.id) }) {
-                    Text("形状：${shapeLabel(node.shape)}")
+                    Text("${S.panelShape}: ${shapeLabel(node.shape)}")
                 }
                 TextButton(onClick = { state.deleteNode(node.id) }) {
-                    Text("删除", color = colors.danger)
+                    Text(S.panelDelete, color = colors.danger)
                 }
             }
         }
@@ -131,8 +132,8 @@ private fun TokenRow(
 }
 
 private fun shapeLabel(shape: NodeShape): String = when (shape) {
-    NodeShape.ROUNDED_RECTANGLE -> "圆角"
-    NodeShape.RECTANGLE -> "矩形"
-    NodeShape.DIAMOND -> "菱形"
-    NodeShape.PILL -> "胶囊"
+    NodeShape.ROUNDED_RECTANGLE -> S.shapeRounded()
+    NodeShape.RECTANGLE -> S.shapeRect()
+    NodeShape.DIAMOND -> S.shapeDiamond()
+    NodeShape.PILL -> S.shapePill()
 }
