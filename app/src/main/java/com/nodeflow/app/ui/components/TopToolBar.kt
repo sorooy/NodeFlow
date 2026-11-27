@@ -1,11 +1,12 @@
 package com.nodeflow.app.ui.components
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -14,7 +15,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.ButtonDefaults
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -23,16 +24,43 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.nodeflow.app.ui.S
 import com.nodeflow.app.ui.theme.NodeFlowThemeDefaults
 
+/** 顶栏紧凑文字按钮：压缩内边距与热区，保证全部按钮在竖屏宽度内完整排布 */
+@Composable
+private fun RowScope.ToolbarButton(
+    text: String,
+    onClick: () -> Unit,
+    enabled: Boolean = true,
+    contentColor: Color = MaterialTheme.colorScheme.primary,
+) {
+    Box(
+        modifier = Modifier
+            .clip(RoundedCornerShape(20.dp))
+            .clickable(enabled = enabled) { onClick() }
+            .padding(horizontal = 10.dp, vertical = 12.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(
+            text,
+            style = MaterialTheme.typography.labelLarge,
+            color = if (enabled) contentColor else MaterialTheme.colorScheme.onSurfaceVariant,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+    }
+}
+
 /**
  * 顶部主工具栏（两行结构，避免窄屏截断）：
  * 第一行：应用标识/文档标题 + 待保存点（保存入口）+ 右上角快捷开关（主题/语言，PRD §2）；
- * 第二行：操作按钮横排可滚动（撤销/重做/保存/添加/连接/整理/模板/适应/清除/导出）。
+ * 第二行：操作按钮横排（撤销/重做/保存/添加/连接/适应/清除/导出），紧凑内边距下竖屏完整排布。
  */
 @Composable
 fun TopToolBar(
@@ -46,8 +74,6 @@ fun TopToolBar(
     onRedo: () -> Unit,
     onAddNode: () -> Unit,
     onToggleConnection: () -> Unit,
-    onArrange: () -> Unit,
-    onTemplates: () -> Unit,
     onFit: () -> Unit,
     onClear: () -> Unit,
     onSave: () -> Unit,
@@ -95,52 +121,31 @@ fun TopToolBar(
                 }
             }
 
-            // 操作按钮行：横向滚动防溢出
+            // 操作按钮行：紧凑内边距下 8 个按钮竖屏完整排布；horizontalScroll 仅作窄屏兜底
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
                     .horizontalScroll(rememberScrollState())
                     .padding(horizontal = 8.dp, vertical = 4.dp),
-                horizontalArrangement = Arrangement.spacedBy(2.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                TextButton(onClick = onUndo, enabled = canUndo) { Text(S.undo) }
-                TextButton(onClick = onRedo, enabled = canRedo) { Text(S.redo) }
+                ToolbarButton(S.undo, onUndo, enabled = canUndo)
+                ToolbarButton(S.redo, onRedo, enabled = canRedo)
                 // 显式保存入口：与待保存点共用保存流程（isDirty 时可点），形成点亮⇄熄灭闭环
-                TextButton(
-                    onClick = onSave,
-                    enabled = isDirty,
-                ) {
-                    Text(S.save)
-                }
-                TextButton(onClick = onAddNode) {
-                    Text(S.add)
-                }
-                TextButton(
+                ToolbarButton(S.save, onSave, enabled = isDirty)
+                ToolbarButton(S.add, onAddNode)
+                ToolbarButton(
+                    text = if (isConnectionMode) S.connecting else S.connect,
                     onClick = onToggleConnection,
-                    colors = if (isConnectionMode) {
-                        ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.primary)
+                    contentColor = if (isConnectionMode) {
+                        MaterialTheme.colorScheme.primary
                     } else {
-                        ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.onSurfaceVariant)
+                        MaterialTheme.colorScheme.onSurfaceVariant
                     },
-                ) {
-                    Text(if (isConnectionMode) S.connecting else S.connect)
-                }
-                TextButton(onClick = onArrange) {
-                    Text(S.arrange)
-                }
-                TextButton(onClick = onTemplates) {
-                    Text(S.template)
-                }
-                TextButton(onClick = onFit) {
-                    Text(S.fit)
-                }
-                TextButton(onClick = onClear) {
-                    Text(S.clear)
-                }
-                TextButton(onClick = onExport) {
-                    Text(S.export)
-                }
+                )
+                ToolbarButton(S.fit, onFit)
+                ToolbarButton(S.clear, onClear)
+                ToolbarButton(S.export, onExport)
             }
         }
     }

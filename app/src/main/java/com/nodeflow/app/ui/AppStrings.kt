@@ -46,8 +46,6 @@ object S {
     val add get() = pick("添加", "Add")
     val connect get() = pick("连接", "Connect")
     val connecting get() = pick("连接中", "Connecting")
-    val arrange get() = pick("整理", "Tidy")
-    val template get() = pick("模板", "Template")
     val fit get() = pick("适应", "Fit")
     val clear get() = pick("清除", "Clear")
     val export get() = pick("导出", "Export")

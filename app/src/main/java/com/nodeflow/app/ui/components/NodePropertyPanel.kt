@@ -3,16 +3,23 @@ package com.nodeflow.app.ui.components
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -21,16 +28,21 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.nodeflow.app.model.NodeShape
 import com.nodeflow.app.state.EditorState
+import com.nodeflow.app.ui.AppLang
 import com.nodeflow.app.ui.S
 import com.nodeflow.app.ui.theme.NodeFlowThemeDefaults
 import com.nodeflow.app.ui.theme.NodePalette
 
 /**
- * 底部上下文节点属性面板（选中节点时浮出，点空白自动收起，不遮挡底部导航栏）：
- * 三行样式色板（填充/边框/文字，含「默认」）+ 快捷操作栏（编辑文本/切换形状/删除节点）。
+ * 底部上下文节点属性面板（选中节点时浮出，点空白自动收起，不遮挡底部导航栏）。
+ * 分区分组、留白舒展（RULES 界面调优）：
+ * - 三行样式色板（填充/边框/文字），行间距 14dp，色块 32dp、横向可滑动兜底；
+ * - 选中色块带双层高亮环（外圈 primary + 内圈描边）；
+ * - 细分隔线之下为快捷操作行：左侧「编辑文本 / 形状」胶囊次级按钮，右侧独立「删除」。
  * 颜色以 Token 名存于 FlowNode，深浅主题由 NodePalette 解析（架构 §3）。
  */
 @Composable
@@ -48,7 +60,10 @@ fun NodePropertyPanel(
         shadowElevation = 8.dp,
         modifier = modifier.fillMaxWidth(),
     ) {
-        Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp)) {
+        Column(
+            modifier = Modifier.padding(horizontal = 20.dp, vertical = 16.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp),
+        ) {
             TokenRow(
                 label = S.panelFill,
                 tokens = NodePalette.fillTokens,
@@ -71,16 +86,39 @@ fun NodePropertyPanel(
                 onSelect = { state.setNodeTextColor(node.id, it) },
             )
 
+            HorizontalDivider(
+                color = MaterialTheme.colorScheme.outlineVariant,
+                thickness = 1.dp,
+            )
+
             Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(top = 4.dp),
-                horizontalArrangement = Arrangement.spacedBy(4.dp, Alignment.End),
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
             ) {
-                TextButton(onClick = { state.openNodeEditor() }) { Text(S.panelEditText) }
-                TextButton(onClick = { state.cycleNodeShape(node.id) }) {
-                    Text("${S.panelShape}: ${shapeLabel(node.shape)}")
+                OutlinedButton(
+                    onClick = { state.openNodeEditor() },
+                    shape = RoundedCornerShape(24.dp),
+                    modifier = Modifier
+                        .weight(1f)
+                        .height(44.dp),
+                ) {
+                    Text(S.panelEditText, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
+                Spacer(Modifier.size(10.dp))
+                OutlinedButton(
+                    onClick = { state.cycleNodeShape(node.id) },
+                    shape = RoundedCornerShape(24.dp),
+                    modifier = Modifier
+                        .weight(1f)
+                        .height(44.dp),
+                ) {
+                    Text(
+                        "${S.panelShape}: ${shapeLabel(node.shape)}",
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+                Spacer(Modifier.size(8.dp))
                 TextButton(onClick = { state.deleteNode(node.id) }) {
                     Text(S.panelDelete, color = colors.danger)
                 }
@@ -89,6 +127,7 @@ fun NodePropertyPanel(
     }
 }
 
+/** 单行样式色板：左侧固定宽标签 + 右侧色块横排（可滑动兜底） */
 @Composable
 private fun TokenRow(
     label: String,
@@ -105,28 +144,45 @@ private fun TokenRow(
             text = label,
             style = MaterialTheme.typography.labelMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.size(width = 44.dp, height = 28.dp),
+            modifier = Modifier.width(48.dp),
         )
-        tokens.forEach { token ->
-            val color = colorOf(token)
-            val isSelected = selected == token
-            Box(
-                modifier = Modifier
-                    .padding(end = 10.dp)
-                    .size(28.dp)
-                    .clip(CircleShape)
-                    .background(color)
-                    .border(
-                        width = if (isSelected) 2.5.dp else 1.dp,
-                        color = if (isSelected) {
-                            MaterialTheme.colorScheme.primary
-                        } else {
-                            MaterialTheme.colorScheme.onSurfaceVariant
-                        },
-                        shape = CircleShape,
+        Row(
+            modifier = Modifier
+                .weight(1f)
+                .horizontalScroll(rememberScrollState()),
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            tokens.forEach { token ->
+                val color = colorOf(token)
+                val isSelected = selected == token
+                // 选中态：外圈 primary 高亮环（36dp）+ 内部色块（28dp），热区一致
+                Box(
+                    modifier = Modifier
+                        .size(36.dp)
+                        .then(
+                            if (isSelected) {
+                                Modifier.border(2.dp, MaterialTheme.colorScheme.primary, CircleShape)
+                            } else {
+                                Modifier
+                            },
+                        ),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(28.dp)
+                            .clip(CircleShape)
+                            .background(color)
+                            .border(
+                                width = 1.dp,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f),
+                                shape = CircleShape,
+                            )
+                            .clickable { onSelect(token) },
                     )
-                    .clickable { onSelect(token) },
-            )
+                }
+            }
         }
     }
 }

@@ -76,7 +76,8 @@ data class SavedFileItem(id, name, createdAt, updatedAt)                        
 ## 6. 状态流向与渲染管线
 - **单一状态源：** `state/EditorState` 持有 `nodes / edges / viewport / isDirty / activeFileId / activeFileName`（Compose State），撤销/重做历史栈亦挂于此。
 - **撤销/重做（快照式）：** 任何可逆修改（节点增删、拖拽结束位移、文本修改、连线增删、样式/形状变更）在变更前将内容快照入 undo 栈并清空 redo 栈；节点连续拖拽过程不入栈，仅在手指抬起且位置变化时记录一次；栈上限 100 条。`isDirty` 为派生值：当前内容与已保存基线快照（`markSaved` 时记录）不一致即为未保存——撤销回退到已保存状态时待保存点自动熄灭。
-- **节点属性面板：** 选中节点时底部浮出（AnimatedVisibility），提供填充/边框/文字 Token 色板与「编辑文本 / 切换形状 / 删除节点」快捷操作；颜色变更经 `NodePalette` 按 Token 解析。
+- **节点属性面板：** 选中节点时底部浮出（AnimatedVisibility）：填充/边框/文字三行 Token 色板（行距 14dp、色块 32dp、选中色块双层高亮环、横向滑动兜底），细分隔线之下为快捷操作行——左侧「编辑文本 / 切换形状」胶囊次级按钮、右侧独立「删除」；颜色变更经 `NodePalette` 按 Token 解析。
+- **保留算法（入口暂移除）：** `canvas/LayoutManager`（分层自动排版）与 `model/DiagramTemplates`（预设模板）已实现并保留在代码库中，当前版本顶栏未提供入口，后续可经设置页恢复。
 - **流向：** UI 事件（手势/按钮）→ `state/` 状态变更 → `canvas/` 只读 state 渲染与命中计算 → 保存时由 `state/` 快照交给 `storage/` 落盘 → 成功后更新基线重置待保存点。
 - **边界：** `storage/` 只碰磁盘、不持有编辑状态；UI 层不直接调用 `storage/`；`canvas/` 不依赖 Compose 页面组件。
 
