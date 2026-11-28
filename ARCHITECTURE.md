@@ -26,6 +26,7 @@ app/src/main/java/com/nodeflow/app/
 - **主题策略：** 配色由 AI 结合清爽现代的流程图视觉风格统一设计，语义化颜色 Token 封装于 `ui/theme/`，完整支持浅色与深色模式切换，组件内不写死孤立色值。系统状态栏图标深浅色（`isAppearanceLightStatusBars`）随主题同步切换，保证浅色/深色背景下的对比度。
 - **阶段三紫色换肤（浅紫/深紫双套）：** 色值锚定设计稿与 Material3 紫色基线——浅色顶栏/导航 `#F3EDF7`、胶囊/缩放条 `#E8DEF8`、画布纯白；深色底 `#1D1B20`、面 `#2B2635`、主色 `#D0BCFF`，点阵提亮至 `#4A4458`、节点文字/描边提对比（`#EADDFF`）。`NodeFlowColors` 扩展 5 个界面语义键：`topBar`（顶栏）、`navBarBg`/`navIndicator`（底部导航底与选中胶囊）、`zoomPill`（缩放胶囊）、`panelBg`（属性面板）；节点样式 Token（填充/边框/文字三组映射）仅调整深色默认值，其余保持内容色稳定。缩略图与 PNG/SVG 导出经 `themeColors` 渲染，深浅主题所见即所得。
 - **矢量图标资产（阶段三）：** `res/drawable/ic_nf_*.xml` 共 15 个 24dp 单色线性 VectorDrawable（纯黑绘制、`strokeWidth 2`、圆角端点），供 Compose `painterResource` + 主题 tint 着色：主题切换 `ic_nf_sun/moon`、语言 `ic_nf_language`、保存 `ic_nf_save`、底部导航 `ic_nf_editor/ic_nf_saved`（替代易歧义的内置 Home/对勾图标）、面板 `ic_nf_edit_text/ic_nf_delete` 与形状预览 `ic_nf_shape_rect/rounded/diamond/pill`（随 `cycleNodeShape` 动态切换）、列表菜单 `ic_nf_rename/ic_nf_export/ic_nf_import`。设计源稿与手写 SVG 见 `design/icon.svg`、`design/icon-glyph.svg`。
+- **设计稿精准对齐（阶段三收尾，源稿 `NodeFlow.ai`）：** 顶栏操作栏重建为「图标+文字」白色胶囊按钮（`opPillBg` 语义键：浅 `#FFFFFF` / 深 `#49454F`，图标 18dp 上、10sp 标签下、圆角 12dp），顺序对齐设计稿 `撤销 重做 │ 连接 添加 适应 清除 保存 导出`（重做后 1dp 竖线分组，`outlineVariant` 着色）；连接激活态用主色、禁用态（撤销/重做栈空、无待保存点）降为次级色；缩放胶囊圆角改 10dp（对齐设计稿 31% 比例）；底部导航「编辑器」换 `ic_nf_home` 房子图标（对勾图标按需求弃用）。竖屏 411dp 宽度实测 8 胶囊完整排布不裁边，横屏余量充足；顶栏 EN/主题入口按产品要求保留（设计稿未画）。
 
 ## 4. 版本基线
 | 项 | 值 | 备注 |
@@ -35,7 +36,7 @@ app/src/main/java/com/nodeflow/app/
 | Compose BOM / activity-compose | 2025.06.01 / 1.10.1 | 与参考工程 demo-app 一致 |
 | SDK | compileSdk 36 / targetSdk 36 / minSdk 26 | 覆盖 Android 8.0+ 平板 |
 | JDK | 17（`JAVA_HOME` 指向 jdk17） | 构建工具链 |
-| 依赖边界 | 仅官方库：`core-ktx` / `activity-compose` / `compose ui` / `material3` / `ui-tooling-preview` / `material-icons-core` | 不引入 material-icons-extended（工具栏用文字按钮）；JSON 用 Android 内置 `org.json`，无第三方重型依赖 |
+| 依赖边界 | 仅官方库：`core-ktx` / `activity-compose` / `compose ui` / `material3` / `ui-tooling-preview` / `material-icons-core` | 不引入 material-icons-extended（工具栏图标全部自绘矢量资源 `ic_nf_*`）；JSON 用 Android 内置 `org.json`，无第三方重型依赖 |
 
 ## 5. 数据模型与存储布局
 ### 5.1 私有目录布局

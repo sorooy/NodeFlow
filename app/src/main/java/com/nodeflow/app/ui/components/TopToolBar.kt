@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -26,6 +27,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.VerticalDivider
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -39,32 +41,51 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.nodeflow.app.R
 import com.nodeflow.app.ui.S
 import com.nodeflow.app.ui.theme.NodeFlowThemeDefaults
 
-/** 顶栏紧凑文字按钮：压缩内边距与热区，保证全部按钮在竖屏宽度内完整排布 */
+/**
+ * 顶栏操作胶囊按钮（设计稿 NodeFlow.ai 规格）：白底圆角胶囊，图标在上、两字标签在下；
+ * 禁用态（撤销/重做栈空、无待保存点）整体降为次级色，连接激活态用主色强调。
+ */
 @Composable
-private fun RowScope.ToolbarButton(
-    text: String,
+private fun RowScope.OpPillButton(
+    iconRes: Int,
+    label: String,
     onClick: () -> Unit,
     enabled: Boolean = true,
-    contentColor: Color = MaterialTheme.colorScheme.primary,
+    active: Boolean = false,
 ) {
+    val contentColor = when {
+        !enabled -> MaterialTheme.colorScheme.onSurfaceVariant
+        active -> MaterialTheme.colorScheme.primary
+        else -> MaterialTheme.colorScheme.onSurface
+    }
     Box(
         modifier = Modifier
-            .clip(RoundedCornerShape(20.dp))
+            .clip(RoundedCornerShape(12.dp))
+            .background(NodeFlowThemeDefaults.colors.opPillBg)
             .clickable(enabled = enabled) { onClick() }
-            .padding(horizontal = 10.dp, vertical = 12.dp),
+            .padding(horizontal = 6.dp, vertical = 6.dp),
         contentAlignment = Alignment.Center,
     ) {
-        Text(
-            text,
-            style = MaterialTheme.typography.labelLarge,
-            color = if (enabled) contentColor else MaterialTheme.colorScheme.onSurfaceVariant,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-        )
+        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            Icon(
+                painter = painterResource(iconRes),
+                contentDescription = label,
+                tint = contentColor,
+                modifier = Modifier.size(18.dp),
+            )
+            Spacer(Modifier.height(2.dp))
+            Text(
+                label,
+                style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
+                color = contentColor,
+                maxLines = 1,
+            )
+        }
     }
 }
 
@@ -181,7 +202,8 @@ fun TopToolBar(
                 }
             }
 
-            // 操作按钮行：紧凑内边距下 8 个按钮竖屏完整排布；horizontalScroll 仅作窄屏兜底
+            // 操作按钮行（设计稿对齐）：图标胶囊按「撤销 重做 │ 连接 添加 适应 清除 保存 导出」排布，
+            // 重做后竖线分隔历史组与内容操作组；8 胶囊竖屏完整排布，horizontalScroll 仅作大字体兜底
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -189,23 +211,32 @@ fun TopToolBar(
                     .padding(horizontal = 8.dp, vertical = 4.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                ToolbarButton(S.undo, onUndo, enabled = canUndo)
-                ToolbarButton(S.redo, onRedo, enabled = canRedo)
-                // 显式保存入口：与待保存点共用保存流程（isDirty 时可点），形成点亮⇄熄灭闭环
-                ToolbarButton(S.save, onSave, enabled = isDirty)
-                ToolbarButton(S.add, onAddNode)
-                ToolbarButton(
-                    text = if (isConnectionMode) S.connecting else S.connect,
-                    onClick = onToggleConnection,
-                    contentColor = if (isConnectionMode) {
-                        MaterialTheme.colorScheme.primary
-                    } else {
-                        MaterialTheme.colorScheme.onSurfaceVariant
-                    },
+                OpPillButton(R.drawable.ic_nf_undo, S.undo, onUndo, enabled = canUndo)
+                Spacer(Modifier.width(8.dp))
+                OpPillButton(R.drawable.ic_nf_redo, S.redo, onRedo, enabled = canRedo)
+                VerticalDivider(
+                    modifier = Modifier
+                        .height(40.dp)
+                        .padding(horizontal = 4.dp),
+                    thickness = 1.dp,
+                    color = MaterialTheme.colorScheme.outlineVariant,
                 )
-                ToolbarButton(S.fit, onFit)
-                ToolbarButton(S.clear, onClear)
-                ToolbarButton(S.export, onExport)
+                OpPillButton(
+                    iconRes = R.drawable.ic_nf_connect,
+                    label = if (isConnectionMode) S.connecting else S.connect,
+                    onClick = onToggleConnection,
+                    active = isConnectionMode,
+                )
+                Spacer(Modifier.width(8.dp))
+                OpPillButton(R.drawable.ic_nf_add, S.add, onAddNode)
+                Spacer(Modifier.width(8.dp))
+                OpPillButton(R.drawable.ic_nf_fit, S.fit, onFit)
+                Spacer(Modifier.width(8.dp))
+                OpPillButton(R.drawable.ic_nf_delete, S.clear, onClear)
+                Spacer(Modifier.width(8.dp))
+                OpPillButton(R.drawable.ic_nf_save, S.save, onSave, enabled = isDirty)
+                Spacer(Modifier.width(8.dp))
+                OpPillButton(R.drawable.ic_nf_export, S.export, onExport)
             }
         }
     }

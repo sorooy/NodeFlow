@@ -47,9 +47,9 @@ fun BottomNavBar(
     }
 }
 
-// 矢量资源图标：编辑器 = 画布+画笔，已保存 = 文件夹+文档（替代易歧义的内置图标）
+// 矢量资源图标（设计稿对齐）：编辑器 = 房子，已保存 = 文件夹+文档（弃用易歧义的对勾）
 private fun iconResFor(tab: BottomTab) = when (tab) {
-    BottomTab.EDITOR -> R.drawable.ic_nf_editor
+    BottomTab.EDITOR -> R.drawable.ic_nf_home
     BottomTab.SAVED -> R.drawable.ic_nf_saved
 }
 

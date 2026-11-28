@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -182,9 +183,9 @@ fun FlowCanvas(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(6.dp),
         ) {
-            // 缩放胶囊：底色走 zoomPill 语义键（浅紫 #E8DEF8 / 深紫 #4A4458），百分比与 +/- 对比度随主题
+            // 缩放胶囊：底色走 zoomPill 语义键（浅紫 #E8DEF8 / 深紫 #4A4458），10dp 圆角对齐设计稿比例
             Surface(
-                shape = MaterialTheme.shapes.small,
+                shape = RoundedCornerShape(10.dp),
                 shadowElevation = 2.dp,
                 color = NodeFlowThemeDefaults.colors.zoomPill,
             ) {
