@@ -5,6 +5,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.unit.IntSize
+import com.nodeflow.app.canvas.EdgeGeometry
 import com.nodeflow.app.canvas.GuideOverlay
 import com.nodeflow.app.canvas.LayoutManager
 import com.nodeflow.app.canvas.SmartGuides
@@ -13,6 +14,8 @@ import com.nodeflow.app.model.FlowEdge
 import com.nodeflow.app.model.FlowNode
 import com.nodeflow.app.model.ViewportState
 import com.nodeflow.app.util.CoordinateTransformer
+import kotlin.math.abs
+import kotlin.math.hypot
 import java.util.UUID
 
 /** 历史记录/已保存基线共用的内容快照（视口为视图状态，不参与历史，架构 §6） */
@@ -151,6 +154,8 @@ class EditorState {
         activeFileName = null
         selectedNodeId = null
         pendingEdgeSourceId = null
+        selectedEdgeId = null
+        edgeEditRequest = null
         nodeEditTargetId = null
         edgeLabelRequest = null
         undoStack = emptyList()
@@ -218,6 +223,8 @@ class EditorState {
         if (selectedNodeId != null && nodes.none { it.id == selectedNodeId }) selectedNodeId = null
         if (pendingEdgeSourceId != null && nodes.none { it.id == pendingEdgeSourceId }) pendingEdgeSourceId = null
         if (nodeEditTargetId != null && nodes.none { it.id == nodeEditTargetId }) nodeEditTargetId = null
+        if (selectedEdgeId != null && edges.none { it.id == selectedEdgeId }) selectedEdgeId = null
+        if (edgeEditRequest != null && edges.none { it.id == edgeEditRequest }) edgeEditRequest = null
         val request = edgeLabelRequest
         if (request != null && nodes.none { it.id == request.sourceId || it.id == request.targetId }) {
             edgeLabelRequest = null
@@ -291,6 +298,8 @@ class EditorState {
         pendingEdgeSourceId = null
         nodeEditTargetId = null
         edgeLabelRequest = null
+        selectedEdgeId = null
+        edgeEditRequest = null
         undoStack = emptyList()
         redoStack = emptyList()
         pendingDragEntry = null
@@ -310,6 +319,8 @@ class EditorState {
         pendingEdgeSourceId = null
         nodeEditTargetId = null
         edgeLabelRequest = null
+        selectedEdgeId = null
+        edgeEditRequest = null
         undoStack = emptyList()
         redoStack = emptyList()
         pendingDragEntry = null
@@ -388,6 +399,8 @@ class EditorState {
         edges = edges.filterNot { it.sourceId == id || it.targetId == id }
         if (selectedNodeId == id) selectedNodeId = null
         if (pendingEdgeSourceId == id) pendingEdgeSourceId = null
+        if (selectedEdgeId != null && edges.none { it.id == selectedEdgeId }) selectedEdgeId = null
+        if (edgeEditRequest != null && edges.none { it.id == edgeEditRequest }) edgeEditRequest = null
     }
 
     /** 建立连线：禁止自连与重复边 */
@@ -434,13 +447,23 @@ class EditorState {
     var edgeLabelRequest: EdgeLabelRequest? by mutableStateOf(null)
         private set
 
+    /** 选中连线（点按连线/标签；驱动高亮渲染） */
+    var selectedEdgeId: String? by mutableStateOf(null)
+        private set
+
+    /** 连线编辑弹窗请求（已有连线：标签再编辑 + 删除入口） */
+    var edgeEditRequest: String? by mutableStateOf(null)
+        private set
+
     fun toggleConnectionMode() {
         connectionMode = !connectionMode
         pendingEdgeSourceId = null
         selectedNodeId = null
+        selectedEdgeId = null
+        edgeEditRequest = null
     }
 
-    /** 画布点按路由：连线模式推进 / 选中 / 再次点按已选节点进入编辑 */
+    /** 画布点按路由：连线模式推进 / 标签命中优先 / 选中 / 再次点按已选节点进入编辑 */
     fun handleTap(screenX: Float, screenY: Float) {
         val node = nodeAtScreen(screenX, screenY)
 
@@ -455,10 +478,74 @@ class EditorState {
         }
 
         when {
-            node == null -> selectedNodeId = null
-            selectedNodeId == node.id -> nodeEditTargetId = node.id
-            else -> selectedNodeId = node.id
+            // 标签为小目标且可能叠在节点矩形内 → 优先命中；节点次之；线条（12dp 容差）最后
+            labelAtScreen(screenX, screenY) != null -> {
+                selectedNodeId = null
+                selectEdge(screenX, screenY)
+            }
+            node != null -> {
+                selectedEdgeId = null
+                edgeEditRequest = null
+                when {
+                    selectedNodeId == node.id -> nodeEditTargetId = node.id
+                    else -> selectedNodeId = node.id
+                }
+            }
+            edgeAtScreen(screenX, screenY) != null -> {
+                selectedNodeId = null
+                selectEdge(screenX, screenY)
+            }
+            else -> {
+                selectedNodeId = null
+                selectedEdgeId = null
+            }
         }
+    }
+
+    /** 屏幕像素命中连线标签胶囊（仅标签矩形，世界 dp） */
+    fun labelAtScreen(screenX: Float, screenY: Float): FlowEdge? {
+        val worldX = CoordinateTransformer.screenToWorld(screenX, viewport.scale, viewport.offsetX, density)
+        val worldY = CoordinateTransformer.screenToWorld(screenY, viewport.scale, viewport.offsetY, density)
+        val nodeById = nodes.associateBy { it.id }
+        for (edge in edges.asReversed()) {
+            val label = edge.label?.takeIf { it.isNotBlank() } ?: continue
+            val source = nodeById[edge.sourceId] ?: continue
+            val target = nodeById[edge.targetId] ?: continue
+            val c = EdgeGeometry.compute(source, target).labelCenter
+            val halfW = label.length * 7.44f / 2f + 10f
+            val halfH = 11f
+            if (abs(worldX - c.x) <= halfW && abs(worldY - c.y) <= halfH) return edge
+        }
+        return null
+    }
+
+    /** 屏幕像素命中连线曲线（贝塞尔采样，12dp 容差），未命中返回 null */
+    fun edgeAtScreen(screenX: Float, screenY: Float): FlowEdge? {
+        val worldX = CoordinateTransformer.screenToWorld(screenX, viewport.scale, viewport.offsetX, density)
+        val worldY = CoordinateTransformer.screenToWorld(screenY, viewport.scale, viewport.offsetY, density)
+        val nodeById = nodes.associateBy { it.id }
+        // 上层（列表后段）优先，与连线绘制顺序一致
+        for (edge in edges.asReversed()) {
+            val source = nodeById[edge.sourceId] ?: continue
+            val target = nodeById[edge.targetId] ?: continue
+            val curve = EdgeGeometry.compute(source, target)
+            val tolerance = (12f / viewport.scale).coerceAtLeast(6f)
+            if (EdgeGeometry.hitTest(curve, worldX, worldY, tolerance)) return edge
+        }
+        return null
+    }
+
+    /** 点按命中标签/连线：置选中并请求打开编辑弹窗 */
+    fun selectEdge(screenX: Float, screenY: Float): Boolean {
+        val edge = labelAtScreen(screenX, screenY) ?: edgeAtScreen(screenX, screenY) ?: return false
+        selectedEdgeId = edge.id
+        edgeEditRequest = edge.id
+        return true
+    }
+
+    fun clearEdgeSelection() {
+        selectedEdgeId = null
+        edgeEditRequest = null
     }
 
     /** 属性面板「编辑文本」：打开当前选中节点的编辑弹窗 */
@@ -489,6 +576,33 @@ class EditorState {
     fun cancelEdgeLabel() {
         edgeLabelRequest = null
         pendingEdgeSourceId = null
+    }
+
+    /** 连线编辑：标签再编辑（留空移除标签）；有实际变化才入栈 */
+    fun updateEdgeLabel(id: String, label: String) {
+        val edge = edges.firstOrNull { it.id == id } ?: return
+        val newLabel = label.trim().takeIf { it.isNotBlank() }
+        if (edge.label == newLabel) return
+        recordHistory()
+        edges = edges.map { if (it.id == id) it.copy(label = newLabel) else it }
+    }
+
+    /** 删除连线（可撤销恢复）；级联清除选中与编辑请求 */
+    fun deleteEdge(id: String) {
+        if (edges.none { it.id == id }) return
+        recordHistory()
+        edges = edges.filter { it.id != id }
+        if (selectedEdgeId == id) selectedEdgeId = null
+        edgeEditRequest = null
+    }
+
+    /** 关闭连线编辑弹窗（保留选中高亮，点空白处取消选中） */
+    fun closeEdgeEdit() {
+        edgeEditRequest = null
+    }
+
+    fun cancelEdgeEdit() {
+        edgeEditRequest = null
     }
 
     // ---- 节点样式（颜色 Token，PRD/V2 面板）----

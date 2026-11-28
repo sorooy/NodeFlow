@@ -24,6 +24,8 @@ data class NodeFlowColors(
     val nodeText: Color,
     val edge: Color,
     val edgeLabelBackground: Color,
+    /** 连线标签胶囊描边（淡紫细线，随主题） */
+    val edgeLabelBorder: Color,
     val dirtyIndicator: Color,
     val danger: Color,
     /** 顶栏底色（阶段三换肤语义键，浅紫 #F3EDF7 / 深紫面 #2B2635） */
@@ -58,6 +60,7 @@ private fun lightNodeFlowColors() = NodeFlowColors(
     nodeText = LightNodeText,
     edge = LightEdge,
     edgeLabelBackground = LightEdgeLabelBackground,
+    edgeLabelBorder = LightEdgeLabelBorder,
     dirtyIndicator = DirtyIndicatorLight,
     danger = DangerLight,
     topBar = LightTopBar,
@@ -80,6 +83,7 @@ private fun darkNodeFlowColors() = NodeFlowColors(
     nodeText = DarkNodeText,
     edge = DarkEdge,
     edgeLabelBackground = DarkEdgeLabelBackground,
+    edgeLabelBorder = DarkEdgeLabelBorder,
     dirtyIndicator = DirtyIndicatorDark,
     danger = DangerDark,
     topBar = DarkTopBar,

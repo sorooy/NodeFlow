@@ -46,7 +46,8 @@ import com.nodeflow.app.ui.theme.NodeFlowThemeDefaults
 /**
  * 顶栏操作胶囊按钮（设计稿 NodeFlow.ai 规格）：白底圆角胶囊，图标在上、两字标签在下。
  * 每个按钮占等宽单元格（weight(1f)）并居中，实现整行均匀分布（RULES 对齐设计稿）；
- * 连接激活态用主色强调，禁用态（撤销/重做栈空、无待保存点）降为次级色。
+ * active 态（连线模式）切换 primaryContainer 紫色胶囊 + onPrimaryContainer 高对比，
+ * 禁用态（撤销/重做栈空、无待保存点）降为次级色。
  */
 @Composable
 private fun RowScope.OpPillButton(
@@ -58,7 +59,7 @@ private fun RowScope.OpPillButton(
 ) {
     val contentColor = when {
         !enabled -> MaterialTheme.colorScheme.onSurfaceVariant
-        active -> MaterialTheme.colorScheme.primary
+        active -> MaterialTheme.colorScheme.onPrimaryContainer
         else -> MaterialTheme.colorScheme.onSurface
     }
     Box(
@@ -68,7 +69,13 @@ private fun RowScope.OpPillButton(
         Box(
             modifier = Modifier
                 .clip(RoundedCornerShape(12.dp))
-                .background(NodeFlowThemeDefaults.colors.opPillBg)
+                .background(
+                    if (active) {
+                        MaterialTheme.colorScheme.primaryContainer
+                    } else {
+                        NodeFlowThemeDefaults.colors.opPillBg
+                    },
+                )
                 .clickable(enabled = enabled) { onClick() }
                 .padding(horizontal = 6.dp, vertical = 6.dp),
             contentAlignment = Alignment.Center,

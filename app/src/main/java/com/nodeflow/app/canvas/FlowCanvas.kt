@@ -163,7 +163,9 @@ fun FlowCanvas(
                     isSelected = node.id == state.selectedNodeId,
                     isConnectionSource = node.id == state.pendingEdgeSourceId,
                     selectionColor = primary,
-                    connectionSourceColor = colors.dirtyIndicator,
+                    connectionSourceColor = primary,
+                    showAnchors = state.connectionMode,
+                    anchorColor = primary,
                 )
             }
 
@@ -173,7 +175,16 @@ fun FlowCanvas(
             for (edge in state.edges) {
                 val source = nodeById[edge.sourceId] ?: continue
                 val target = nodeById[edge.targetId] ?: continue
-                drawEdge(edge, source, target, vp, density, colors)
+                drawEdge(
+                    edge = edge,
+                    source = source,
+                    target = target,
+                    viewport = vp,
+                    density = density,
+                    colors = colors,
+                    isSelected = edge.id == state.selectedEdgeId,
+                    selectionColor = primary,
+                )
             }
 
             // ---- 智能辅助对齐线（拖拽吸附时显示）：绘制在节点/连线之上——对齐列常与
@@ -181,10 +192,6 @@ fun FlowCanvas(
             // 为设计工具标准做法。仅存在于画布 UI 层，导出与缩略图不含此层 ----
             state.dragGuides?.let { guides ->
                 val guideColor = colors.smartGuide
-                android.util.Log.d(
-                    "SmartGuides",
-                    "draw guides v=${guides.vertical.size} h=${guides.horizontal.size} axis=${guides.vertical.firstOrNull()?.axis}",
-                )
                 val guideStroke = 1.5.dp.toPx()
                 val dash = PathEffect.dashPathEffect(
                     floatArrayOf(8.dp.toPx(), 6.dp.toPx()),

@@ -59,6 +59,7 @@ val LightNodeBorder = Color(0xFF8B84A5)
 val LightNodeText = Color(0xFF1D1B20)
 val LightEdge = Color(0xFF6D6792)
 val LightEdgeLabelBackground = Color(0xFFFFFFFF)
+val LightEdgeLabelBorder = Color(0xFFCAC4D0)
 
 // ---- 画布语义色（深色：深紫底 + 提亮点阵/描边，保证不发闷）----
 val DarkCanvasBackground = Color(0xFF1D1B20)
@@ -68,6 +69,7 @@ val DarkNodeBorder = Color(0xFF8F86B3)
 val DarkNodeText = Color(0xFFEADDFF)
 val DarkEdge = Color(0xFFA49BC0)
 val DarkEdgeLabelBackground = Color(0xFF2B2635)
+val DarkEdgeLabelBorder = Color(0xFF49454F)
 
 // ---- 节点样式 Token 调色板（浅色主题，面板色块与解析共用）----
 val LightBorderTokens = mapOf(

@@ -23,6 +23,13 @@ private val TextPaddingDp = 8.dp
 /** 节点文本字号（屏幕 sp），不随缩放变化 */
 private val NodeTextFontSize = 14.sp
 
+/** 连线模式锚点圆圈半径（屏幕 px 基准 dp），四边中点各一枚 */
+private val AnchorRadiusDp = 3.5.dp
+
+/** 起点光环：外扩距离与描边宽度（屏幕 dp） */
+private val SourceHaloOffsetDp = 6.dp
+private val SourceHaloWidthDp = 5.dp
+
 /**
  * 节点渲染样式：颜色由调用方按节点 Token 从主题解析后传入
  * （NodePalette.resolve），保证画布/缩略图/导出三处所见即所得。
@@ -41,6 +48,8 @@ fun DrawScope.drawNode(
     isConnectionSource: Boolean,
     selectionColor: Color,
     connectionSourceColor: Color,
+    showAnchors: Boolean = false,
+    anchorColor: Color = Color.Unspecified,
 ) {
     val left = CoordinateTransformer.worldToScreen(node.x, viewport.scale, viewport.offsetX, density)
     val top = CoordinateTransformer.worldToScreen(node.y, viewport.scale, viewport.offsetY, density)
@@ -61,6 +70,13 @@ fun DrawScope.drawNode(
             val shapePath = diamondPath(rect)
             drawPath(shapePath, color = style.fill)
             drawPath(shapePath, color = borderColor, style = Stroke(width = borderWidth.toPx()))
+            if (isConnectionSource) {
+                drawPath(
+                    diamondPath(inflate(rect, SourceHaloOffsetDp.toPx())),
+                    color = connectionSourceColor.copy(alpha = 0.30f),
+                    style = Stroke(width = SourceHaloWidthDp.toPx()),
+                )
+            }
         }
         NodeShape.RECTANGLE -> {
             drawRect(color = style.fill, topLeft = rect.topLeft, size = rect.size)
@@ -70,6 +86,7 @@ fun DrawScope.drawNode(
                 size = rect.size,
                 style = Stroke(width = borderWidth.toPx()),
             )
+            if (isConnectionSource) drawHalo(rect, connectionSourceColor)
         }
         NodeShape.PILL -> {
             // 胶囊：圆角半径 = 高度一半
@@ -87,6 +104,7 @@ fun DrawScope.drawNode(
                 cornerRadius = CornerRadius(corner, corner),
                 style = Stroke(width = borderWidth.toPx()),
             )
+            if (isConnectionSource) drawHalo(rect, connectionSourceColor)
         }
         NodeShape.ROUNDED_RECTANGLE -> {
             // 圆角半径随节点缩放（世界 10dp），但不小于 4px 保证可辨识
@@ -105,6 +123,22 @@ fun DrawScope.drawNode(
                 cornerRadius = CornerRadius(corner, corner),
                 style = Stroke(width = borderWidth.toPx()),
             )
+            if (isConnectionSource) drawHalo(rect, connectionSourceColor)
+        }
+    }
+
+    // 连线模式锚点：四边中点小巧紫色圆圈（仅连线模式绘制，导出不含）
+    if (showAnchors && anchorColor != Color.Unspecified) {
+        val r = AnchorRadiusDp.toPx()
+        val cx = rect.center.x
+        val cy = rect.center.y
+        listOf(
+            Offset(cx, rect.top),
+            Offset(rect.right, cy),
+            Offset(cx, rect.bottom),
+            Offset(rect.left, cy),
+        ).forEach { anchor ->
+            drawCircle(color = anchorColor, radius = r, center = anchor)
         }
     }
 
@@ -134,6 +168,24 @@ private fun DrawScope.drawLayout(layout: android.text.StaticLayout, x: Float, y:
         native.restore()
     }
 }
+
+/** 起点光环：节点外扩 haloPx 的半透明描边环 */
+private fun DrawScope.drawHalo(rect: Rect, color: Color) {
+    val haloRect = inflate(rect, SourceHaloOffsetDp.toPx())
+    drawRect(
+        color = color.copy(alpha = 0.30f),
+        topLeft = haloRect.topLeft,
+        size = haloRect.size,
+        style = Stroke(width = SourceHaloWidthDp.toPx()),
+    )
+}
+
+private fun inflate(rect: Rect, px: Float): Rect = Rect(
+    rect.left - px,
+    rect.top - px,
+    rect.right + px,
+    rect.bottom + px,
+)
 
 private fun diamondPath(rect: Rect): Path = Path().apply {
     moveTo(rect.center.x, rect.top)

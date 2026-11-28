@@ -51,7 +51,7 @@ object S {
     val redo get() = pick("重做", "Redo")
     val save get() = pick("保存", "Save")
     val add get() = pick("添加", "Add")
-    val connect get() = pick("连接", "Connect")
+    val connect get() = pick("连接", "Link")
     val connecting get() = pick("连接中", "Connecting")
     val arrange get() = pick("整理", "Tidy")
     val template get() = pick("模板", "Template")
@@ -178,4 +178,11 @@ object S {
         "Source and target selected. Optionally enter a label (e.g. Yes / No); leave empty for none.",
     )
     val edgeLabelHint get() = pick("标签（可留空）", "Label (optional)")
+
+    // 连线模式引导与连线编辑（阶段四）
+    val connectHintStart get() = pick("点击起点节点", "Tap a source node")
+    val connectHintTarget get() = pick("已选起点，点击目标节点完成连线", "Start selected — tap a target node")
+    val exit get() = pick("退出", "Exit")
+    val edgeEditTitle get() = pick("编辑连线", "Edit Edge")
+    val deleteEdge get() = pick("删除连线", "Delete Edge")
 }

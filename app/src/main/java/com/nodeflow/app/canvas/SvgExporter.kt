@@ -64,40 +64,46 @@ object SvgExporter {
         sb.append("<rect width=\"$w\" height=\"$h\" fill=\"${color(background)}\"/>\n")
 
         val nodeById = diagram.nodes.associateBy { it.id }
-        // 连线（与画布一致：节点之上绘制）
+        // 连线（与画布一致：轴向自适应侧锚 + 三次贝塞尔平滑曲线 + 胶囊标签，节点之上绘制）
         for (edge in diagram.edges) {
             val source = nodeById[edge.sourceId] ?: continue
             val target = nodeById[edge.targetId] ?: continue
-            val sourceCenter = Offset(source.centerX, source.centerY)
-            val targetCenter = Offset(target.centerX, target.centerY)
-            val sa = EdgeRouting.anchorPoint(source, targetCenter)
-            val ta = EdgeRouting.anchorPoint(target, sourceCenter)
-            val x1 = sx(sa.x); val y1 = sy(sa.y)
-            val x2 = sx(ta.x); val y2 = sy(ta.y)
-            val dx = x2 - x1; val dy = y2 - y1
+            val curve = EdgeGeometry.compute(source, target)
+            val x1 = sx(curve.start.x); val y1 = sy(curve.start.y)
+            val c1x = sx(curve.c1.x); val c1y = sy(curve.c1.y)
+            val c2x = sx(curve.c2.x); val c2y = sy(curve.c2.y)
+            val x2 = sx(curve.end.x); val y2 = sy(curve.end.y)
+            val dx = x2 - c2x; val dy = y2 - c2y
             val len = sqrt(dx * dx + dy * dy)
-            if (len < 1f) continue
-            val ux = dx / len; val uy = dy / len
+            if ((Offset(x2, y2) - Offset(x1, y1)).getDistance() < 1f) continue
             sb.append(
-                "<line x1=\"$x1\" y1=\"$y1\" x2=\"$x2\" y2=\"$y2\" " +
-                    "stroke=\"${color(colors.edge)}\" stroke-width=\"2\" stroke-linecap=\"round\"/>\n",
+                "<path d=\"M $x1 $y1 C $c1x $c1y $c2x $c2y $x2 $y2\" " +
+                    "fill=\"none\" stroke=\"${color(colors.edge)}\" stroke-width=\"2\" stroke-linecap=\"round\"/>\n",
             )
-            val arrow = 8f * scale.coerceAtLeast(1f) / scale * scale // 箭头尺寸随缩放保持可辨识
-            val bx = x2 - ux * arrow; val by = y2 - uy * arrow
-            val px = -uy * arrow * 0.6f; val py = ux * arrow * 0.6f
-            sb.append(
-                "<polygon points=\"$x2,$y2 ${bx + px},${by + py} ${bx - px},${by - py}\" " +
-                    "fill=\"${color(colors.edge)}\"/>\n",
-            )
-            // 标签：法线偏移 + 衬底（与画布 EdgeRenderer 一致）
+            // 箭头：切线方向 = P3 − C2（与画布一致，尖端贴合节点边缘）
+            if (len > 1f) {
+                val ux = dx / len; val uy = dy / len
+                val arrow = 8f * scale.coerceAtLeast(1f) / scale * scale
+                val bx = x2 - ux * arrow; val by = y2 - uy * arrow
+                val px = -uy * arrow * 0.6f; val py = ux * arrow * 0.6f
+                sb.append(
+                    "<polygon points=\"$x2,$y2 ${bx + px},${by + py} ${bx - px},${by - py}\" " +
+                        "fill=\"${color(colors.edge)}\"/>\n",
+                )
+            }
+            // 标签胶囊：曲线中点 t=0.5 + 全圆角衬底 + 淡紫描边（与画布 EdgeRenderer 一致）
             val label = edge.label?.takeIf { it.isNotBlank() } ?: continue
-            val mx = (x1 + x2) / 2 + (-uy) * 12 * scale
-            val my = (y1 + y2) / 2 + ux * 12 * scale
-            val tw = label.length * LABEL_FONT_SIZE * 0.62 + 16
-            val th = LABEL_FONT_SIZE + 8
+            val labelScreen = Offset(
+                CoordinateTransformer.worldToScreen(curve.labelCenter.x, scale, viewport.offsetX, 1f),
+                CoordinateTransformer.worldToScreen(curve.labelCenter.y, scale, viewport.offsetY, 1f),
+            )
+            val mx = labelScreen.x; val my = labelScreen.y
+            val tw = label.length * LABEL_FONT_SIZE * 0.62 + 20
+            val th = LABEL_FONT_SIZE + 10
             sb.append(
-                "<rect x=\"${mx - tw / 2}\" y=\"${my - th / 2}\" width=\"$tw\" height=\"$th\" rx=\"4\" " +
-                    "fill=\"${color(colors.edgeLabelBackground)}\"/>\n",
+                "<rect x=\"${mx - tw / 2}\" y=\"${my - th / 2}\" width=\"$tw\" height=\"$th\" rx=\"${th / 2}\" " +
+                    "fill=\"${color(colors.edgeLabelBackground)}\" stroke=\"${color(colors.edgeLabelBorder)}\" " +
+                    "stroke-width=\"1\"/>\n",
             )
             sb.append(
                 "<text x=\"$mx\" y=\"${my + LABEL_FONT_SIZE * 0.36}\" font-size=\"$LABEL_FONT_SIZE\" " +
