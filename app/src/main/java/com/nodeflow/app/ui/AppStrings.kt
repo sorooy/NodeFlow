@@ -32,6 +32,13 @@ object AppLang {
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
             .edit().putString(KEY, current.name).apply()
     }
+
+    /** 直接设置语言（偏好设置弹窗用），并持久化 */
+    fun set(context: Context, lang: Lang) {
+        current = lang
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+            .edit().putString(KEY, lang.name).apply()
+    }
 }
 
 /** 双语文案表。组件内一律引用 S.xxx，随 AppLang.current 即时切换。 */
@@ -46,6 +53,10 @@ object S {
     val add get() = pick("添加", "Add")
     val connect get() = pick("连接", "Connect")
     val connecting get() = pick("连接中", "Connecting")
+    val arrange get() = pick("整理", "Tidy")
+    val template get() = pick("模板", "Template")
+    val settings get() = pick("偏好设置", "Preferences")
+    val more get() = pick("更多", "More")
     val fit get() = pick("适应", "Fit")
     val clear get() = pick("清除", "Clear")
     val export get() = pick("导出", "Export")
@@ -57,6 +68,7 @@ object S {
     val panelFill get() = pick("填充", "Fill")
     val panelBorder get() = pick("边框", "Border")
     val panelText get() = pick("文字", "Text")
+    val panelSize get() = pick("尺寸", "Size")
     val panelEditText get() = pick("编辑文本", "Edit Text")
     val panelShape get() = pick("形状", "Shape")
     val panelDelete get() = pick("删除", "Delete")
@@ -93,6 +105,23 @@ object S {
     val tplBlank get() = pick("空白画布", "Blank Canvas")
     val tplBasic get() = pick("基础流程", "Basic Flow")
     val tplApproval get() = pick("审批流", "Approval Flow")
+    val settingsTitle get() = pick("偏好设置与说明", "Preferences & Tips")
+    val settingsLanguage get() = pick("语言", "Language")
+    val langZh get() = pick("简体中文", "简体中文")
+    val langEn get() = pick("English", "English")
+    val aboutTitle get() = pick("使用说明", "Tips")
+    val aboutText get() = pick(
+        "· 离线应用：图表保存在应用私有目录，无需网络与登录\n" +
+            "· 标题旁橙点 = 未保存修改，点击即可保存\n" +
+            "· 「连接」模式：点起点再点终点建立连线\n" +
+            "· 选中节点底部浮出面板：改色/改形状/调尺寸/删除\n" +
+            "· 撤销/重做支持全部操作（含拖拽与样式）",
+        "· Offline: diagrams are stored in the app's private directory\n" +
+            "· Orange dot next to the title = unsaved changes; tap to save\n" +
+            "· Connect mode: tap source then target to link nodes\n" +
+            "· Select a node for the bottom panel: colors/shape/size/delete\n" +
+            "· Undo/Redo covers every operation (including drags and styles)",
+    )
     val exportTitle get() = pick("导出 / 导入", "Export / Import")
     val exportPng get() = pick("导出 PNG（当前画布）", "Export PNG (canvas)")
     val exportSvg get() = pick("导出 SVG（当前画布）", "Export SVG (canvas)")
@@ -139,6 +168,10 @@ object S {
     fun exportWriteFailed(reason: String) = pick("导出失败：$reason", "Export failed: $reason")
     val importedJson get() = pick("已导入 JSON", "JSON imported")
     val importFailed get() = pick("导入失败：JSON 无效", "Import failed: invalid JSON")
+    fun langSwitched(lang: AppLang.Lang) = when (lang) {
+        AppLang.Lang.ZH -> pick("已切换到简体中文", "Switched to Chinese")
+        AppLang.Lang.EN -> pick("Switched to English", "Switched to English")
+    }
     val edgeLabelTitle get() = pick("连线标签", "Edge Label")
     val edgeLabelMsg get() = pick(
         "已选定起点与终点，可输入标签（如 Yes / No），留空则不添加标签。",

@@ -26,6 +26,7 @@ import androidx.core.view.WindowCompat
 import com.nodeflow.app.canvas.DiagramExportRenderer
 import com.nodeflow.app.canvas.SvgExporter
 import com.nodeflow.app.model.Diagram
+import com.nodeflow.app.model.DiagramTemplates
 import com.nodeflow.app.state.EditorController
 import com.nodeflow.app.state.EditorState
 import com.nodeflow.app.storage.DiagramJson
@@ -38,6 +39,8 @@ import com.nodeflow.app.ui.components.BottomNavBar
 import com.nodeflow.app.ui.components.BottomTab
 import com.nodeflow.app.ui.components.ExportDialog
 import com.nodeflow.app.ui.components.SaveNameDialog
+import com.nodeflow.app.ui.components.SettingsDialog
+import com.nodeflow.app.ui.components.TemplateDialog
 import com.nodeflow.app.ui.components.TopToolBar
 import com.nodeflow.app.ui.components.UnsavedChangesDialog
 import com.nodeflow.app.ui.screens.EditorScreen
@@ -49,7 +52,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 /** 触发未保存确认后、确认完成前待执行的动作（PRD §3） */
-private enum class PendingUnsavedAction { CLEAR, IMPORT_JSON, EXIT }
+private enum class PendingUnsavedAction { CLEAR, TEMPLATES, IMPORT_JSON, EXIT }
 
 /**
  * NodeFlow 入口：主题挂载、底部导航与页面切换、保存与未保存确认编排、
@@ -96,6 +99,8 @@ private fun NodeFlowApp(
     val scope = rememberCoroutineScope()
 
     var showSaveNameDialog by remember { mutableStateOf(false) }
+    var showTemplateDialog by remember { mutableStateOf(false) }
+    var showSettingsDialog by remember { mutableStateOf(false) }
     var showExportDialog by remember { mutableStateOf(false) }
     var pendingAction by remember { mutableStateOf<PendingUnsavedAction?>(null) }
 
@@ -214,6 +219,7 @@ private fun NodeFlowApp(
     fun runPendingAction(action: PendingUnsavedAction?) {
         when (action) {
             PendingUnsavedAction.CLEAR -> controller.clearCanvas()
+            PendingUnsavedAction.TEMPLATES -> showTemplateDialog = true
             PendingUnsavedAction.IMPORT_JSON -> importJsonLauncher.launch(
                 arrayOf("application/json", "text/plain", "text/*"),
             )
@@ -249,6 +255,15 @@ private fun NodeFlowApp(
                 onRedo = { editorState.redo() },
                 onAddNode = { editorState.addNodeAtViewportCenter() },
                 onToggleConnection = { editorState.toggleConnectionMode() },
+                onArrange = { editorState.applyAutoLayout() },
+                onTemplates = {
+                    if (editorState.isDirty) {
+                        pendingAction = PendingUnsavedAction.TEMPLATES
+                    } else {
+                        showTemplateDialog = true
+                    }
+                },
+                onSettings = { showSettingsDialog = true },
                 onFit = { editorState.fitToContent() },
                 onClear = {
                     if (editorState.isDirty) {
@@ -316,6 +331,30 @@ private fun NodeFlowApp(
                 showSaveNameDialog = false
                 pendingAction = null
             },
+        )
+    }
+
+    // 模板选择
+    if (showTemplateDialog) {
+        TemplateDialog(
+            onSelect = { kind ->
+                showTemplateDialog = false
+                val templates = DiagramTemplates.all().first { it.kind == kind }
+                editorState.loadTemplate(templates.nodes, templates.edges)
+            },
+            onCancel = { showTemplateDialog = false },
+        )
+    }
+
+    // 偏好设置与使用说明（原「更多」页职责承接）
+    if (showSettingsDialog) {
+        SettingsDialog(
+            currentLang = AppLang.current,
+            onSelectLanguage = { lang ->
+                AppLang.set(context, lang)
+                toast(S.langSwitched(lang))
+            },
+            onCancel = { showSettingsDialog = false },
         )
     }
 

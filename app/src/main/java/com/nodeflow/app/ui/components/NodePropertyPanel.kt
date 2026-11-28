@@ -86,6 +86,14 @@ fun NodePropertyPanel(
                 onSelect = { state.setNodeTextColor(node.id, it) },
             )
 
+            // 尺寸步进行（V2）：宽/高 ±20dp，范围钳制在 EditorState
+            SizeRow(
+                width = node.width,
+                height = node.height,
+                onWidth = { state.setNodeSize(node.id, it, node.height) },
+                onHeight = { state.setNodeSize(node.id, node.width, it) },
+            )
+
             HorizontalDivider(
                 color = MaterialTheme.colorScheme.outlineVariant,
                 thickness = 1.dp,
@@ -124,6 +132,68 @@ fun NodePropertyPanel(
                 }
             }
         }
+    }
+}
+
+/** 尺寸步进行（V2）：宽/高 ±20dp 步进，范围钳制在 EditorState */
+@Composable
+private fun SizeRow(
+    width: Float,
+    height: Float,
+    onWidth: (Float) -> Unit,
+    onHeight: (Float) -> Unit,
+) {
+    val step = EditorState.SIZE_STEP_DP
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            text = S.panelSize,
+            style = MaterialTheme.typography.labelMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.width(48.dp),
+        )
+        Text(
+            text = "W ${width.toInt()}",
+            style = MaterialTheme.typography.labelMedium,
+            color = MaterialTheme.colorScheme.onSurface,
+        )
+        Spacer(Modifier.width(4.dp))
+        StepperDot("−") { onWidth(width - step) }
+        StepperDot("+") { onWidth(width + step) }
+        Spacer(Modifier.width(12.dp))
+        Text(
+            text = "H ${height.toInt()}",
+            style = MaterialTheme.typography.labelMedium,
+            color = MaterialTheme.colorScheme.onSurface,
+        )
+        Spacer(Modifier.width(4.dp))
+        StepperDot("−") { onHeight(height - step) }
+        StepperDot("+") { onHeight(height + step) }
+    }
+}
+
+/** 步进小圆钮（− / +） */
+@Composable
+private fun StepperDot(
+    symbol: String,
+    onClick: () -> Unit,
+) {
+    Box(
+        modifier = Modifier
+            .padding(horizontal = 3.dp)
+            .size(28.dp)
+            .clip(CircleShape)
+            .background(MaterialTheme.colorScheme.surfaceVariant)
+            .clickable { onClick() },
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(
+            text = symbol,
+            style = MaterialTheme.typography.labelLarge,
+            color = MaterialTheme.colorScheme.onSurface,
+        )
     }
 }
 

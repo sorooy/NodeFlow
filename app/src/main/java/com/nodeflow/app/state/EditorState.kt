@@ -457,6 +457,15 @@ class EditorState {
     fun setNodeFillColor(id: String, token: String?) =
         applyNodeEdit(id) { it.copy(fillColorToken = token) }
 
+    /** 设置节点尺寸（面板步进调节；范围钳制，每次点击一条历史） */
+    fun setNodeSize(id: String, width: Float, height: Float) =
+        applyNodeEdit(id) {
+            it.copy(
+                width = width.coerceIn(SIZE_MIN_W, SIZE_MAX_W),
+                height = height.coerceIn(SIZE_MIN_H, SIZE_MAX_H),
+            )
+        }
+
     /** 「切换形状」：按 SHAPE_CYCLE 循环（圆角矩形→矩形→菱形→胶囊） */
     fun cycleNodeShape(id: String) =
         applyNodeEdit(id) { it.copy(shape = FlowNode.nextShape(it.shape)) }
@@ -475,6 +484,11 @@ class EditorState {
         const val MAX_SCALE = 4f
         const val ZOOM_STEP = 1.25f
         const val FIT_MARGIN_DP = 24f
+        const val SIZE_MIN_W = 80f
+        const val SIZE_MAX_W = 320f
+        const val SIZE_MIN_H = 40f
+        const val SIZE_MAX_H = 160f
+        const val SIZE_STEP_DP = 20f
         const val MAX_HISTORY = 100
     }
 }

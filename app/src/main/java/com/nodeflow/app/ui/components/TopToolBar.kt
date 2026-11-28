@@ -16,12 +16,21 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -58,8 +67,39 @@ private fun RowScope.ToolbarButton(
 }
 
 /**
+ * 顶栏「更多」溢出菜单（⋮）：承载低频操作——整理（自动排版）、载入模板、偏好设置与说明。
+ */
+@Composable
+private fun MoreMenu(
+    onArrange: () -> Unit,
+    onTemplates: () -> Unit,
+    onSettings: () -> Unit,
+) {
+    var menuOpen by remember { mutableStateOf(false) }
+    Box {
+        IconButton(onClick = { menuOpen = true }) {
+            Icon(Icons.Filled.MoreVert, contentDescription = S.more)
+        }
+        DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
+            DropdownMenuItem(
+                text = { Text(S.arrange) },
+                onClick = { menuOpen = false; onArrange() },
+            )
+            DropdownMenuItem(
+                text = { Text(S.template) },
+                onClick = { menuOpen = false; onTemplates() },
+            )
+            DropdownMenuItem(
+                text = { Text(S.settings) },
+                onClick = { menuOpen = false; onSettings() },
+            )
+        }
+    }
+}
+
+/**
  * 顶部主工具栏（两行结构，避免窄屏截断）：
- * 第一行：应用标识/文档标题 + 待保存点（保存入口）+ 右上角快捷开关（主题/语言，PRD §2）；
+ * 第一行：应用标识/文档标题 + 待保存点（保存入口）+ 更多菜单 + 右上角快捷开关（主题/语言，PRD §2）；
  * 第二行：操作按钮横排（撤销/重做/保存/添加/连接/适应/清除/导出），紧凑内边距下竖屏完整排布。
  */
 @Composable
@@ -74,6 +114,9 @@ fun TopToolBar(
     onRedo: () -> Unit,
     onAddNode: () -> Unit,
     onToggleConnection: () -> Unit,
+    onArrange: () -> Unit,
+    onTemplates: () -> Unit,
+    onSettings: () -> Unit,
     onFit: () -> Unit,
     onClear: () -> Unit,
     onSave: () -> Unit,
@@ -115,6 +158,11 @@ fun TopToolBar(
                     }
                 }
                 Spacer(Modifier.weight(1f))
+                MoreMenu(
+                    onArrange = onArrange,
+                    onTemplates = onTemplates,
+                    onSettings = onSettings,
+                )
                 TextButton(onClick = onToggleLanguage) { Text(S.langButton) }
                 TextButton(onClick = onToggleTheme) {
                     Text(if (isDarkTheme) S.themeLight else S.themeDark)
