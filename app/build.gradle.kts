@@ -23,8 +23,8 @@ android {
         applicationId = "com.nodeflow.app"
         minSdk = 26
         targetSdk = 36
-        versionCode = 1
-        versionName = "0.1.0"
+        versionCode = 2
+        versionName = "0.2.0"
     }
 
     signingConfigs {
@@ -51,6 +51,8 @@ android {
     }
     buildFeatures {
         compose = true
+        // 版本号单一来源：界面文案通过 BuildConfig.VERSION_NAME 读取，避免与 versionName 漂移
+        buildConfig = true
     }
 }
 

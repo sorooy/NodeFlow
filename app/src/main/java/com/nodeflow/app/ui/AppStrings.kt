@@ -4,6 +4,7 @@ import android.content.Context
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import com.nodeflow.app.BuildConfig
 
 /**
  * 应用语言（V2 多语言）：中文 / English 双语，顶栏按钮即时切换，
@@ -145,8 +146,8 @@ object S {
     val menuExportPng get() = pick("导出 PNG", "Export PNG")
     val menuDelete get() = pick("删除", "Delete")
     val footer get() = pick(
-        "NodeFlow v0.1.0 · 离线应用：图表保存在应用私有目录，无需网络与登录",
-        "NodeFlow v0.1.0 · Offline: diagrams are stored in the app's private directory",
+        "NodeFlow v${BuildConfig.VERSION_NAME} · 离线应用：图表保存在应用私有目录，无需网络与登录",
+        "NodeFlow v${BuildConfig.VERSION_NAME} · Offline: diagrams are stored in the app's private directory",
     )
 
     // Toast / 提示

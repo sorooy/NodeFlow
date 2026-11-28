@@ -4,7 +4,7 @@ Android 平板上的**离线优先流程图应用**：在点阵画布上拖拽�
 
 - **技术栈**：Kotlin + Jetpack Compose（Material 3）
 - **平台**：Android 8.0+（minSdk 26 / targetSdk 36），面向平板触控与手写笔
-- **版本**：`0.1.0` ｜ **应用 ID**：`com.nodeflow.app` ｜ **依赖**：仅 Android 官方库
+- **版本**：`0.2.0` ｜ **应用 ID**：`com.nodeflow.app` ｜ **依赖**：仅 Android 官方库
 
 ## 核心功能
 
