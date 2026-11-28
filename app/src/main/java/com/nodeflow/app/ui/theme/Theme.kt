@@ -26,6 +26,16 @@ data class NodeFlowColors(
     val edgeLabelBackground: Color,
     val dirtyIndicator: Color,
     val danger: Color,
+    /** 顶栏底色（阶段三换肤语义键，浅紫 #F3EDF7 / 深紫面 #2B2635） */
+    val topBar: Color,
+    /** 底部导航底色 */
+    val navBarBg: Color,
+    /** 底部导航选中胶囊 */
+    val navIndicator: Color,
+    /** 右下角缩放胶囊（含 + / − 按钮） */
+    val zoomPill: Color,
+    /** 节点属性面板底色 */
+    val panelBg: Color,
     /** 节点样式 Token → 实际颜色映射（面板色块与画布解析共用，深浅主题各自构造） */
     val nodeBorderTokens: Map<String, Color>,
     val nodeTextTokens: Map<String, Color>,
@@ -46,6 +56,11 @@ private fun lightNodeFlowColors() = NodeFlowColors(
     edgeLabelBackground = LightEdgeLabelBackground,
     dirtyIndicator = DirtyIndicatorLight,
     danger = DangerLight,
+    topBar = LightTopBar,
+    navBarBg = LightNavBarBg,
+    navIndicator = LightNavIndicator,
+    zoomPill = LightZoomPill,
+    panelBg = LightPanelBg,
     nodeBorderTokens = LightBorderTokens,
     nodeTextTokens = LightTextTokens,
     nodeFillTokens = LightFillTokens,
@@ -61,6 +76,11 @@ private fun darkNodeFlowColors() = NodeFlowColors(
     edgeLabelBackground = DarkEdgeLabelBackground,
     dirtyIndicator = DirtyIndicatorDark,
     danger = DangerDark,
+    topBar = DarkTopBar,
+    navBarBg = DarkNavBarBg,
+    navIndicator = DarkNavIndicator,
+    zoomPill = DarkZoomPill,
+    panelBg = DarkPanelBg,
     nodeBorderTokens = DarkBorderTokens,
     nodeTextTokens = DarkTextTokens,
     nodeFillTokens = DarkFillTokens,
@@ -69,23 +89,35 @@ private fun darkNodeFlowColors() = NodeFlowColors(
 private val LightColorScheme = lightColorScheme(
     primary = LightPrimary,
     onPrimary = LightOnPrimary,
+    primaryContainer = LightPrimaryContainer,
+    onPrimaryContainer = LightOnPrimaryContainer,
+    secondaryContainer = LightSecondaryContainer,
+    onSecondaryContainer = LightOnSecondaryContainer,
     background = LightBackground,
     onBackground = LightOnBackground,
     surface = LightSurface,
     onSurface = LightOnSurface,
     surfaceVariant = LightSurfaceVariant,
     onSurfaceVariant = LightOnSurfaceVariant,
+    outline = LightOutline,
+    outlineVariant = LightOutlineVariant,
 )
 
 private val DarkColorScheme = darkColorScheme(
     primary = DarkPrimary,
     onPrimary = DarkOnPrimary,
+    primaryContainer = DarkPrimaryContainer,
+    onPrimaryContainer = DarkOnPrimaryContainer,
+    secondaryContainer = DarkSecondaryContainer,
+    onSecondaryContainer = DarkOnSecondaryContainer,
     background = DarkBackground,
     onBackground = DarkOnBackground,
     surface = DarkSurface,
     onSurface = DarkOnSurface,
     surfaceVariant = DarkSurfaceVariant,
     onSurfaceVariant = DarkOnSurfaceVariant,
+    outline = DarkOutline,
+    outlineVariant = DarkOutlineVariant,
 )
 
 /** 便捷取色入口：NodeFlowThemeDefaults.colors.canvasDot */

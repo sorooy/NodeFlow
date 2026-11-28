@@ -1,14 +1,15 @@
 package com.nodeflow.app.ui.components
 
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.List
-import androidx.compose.material.icons.filled.Home
 import androidx.compose.material3.Icon
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.res.painterResource
+import com.nodeflow.app.R
 import com.nodeflow.app.ui.S
+import com.nodeflow.app.ui.theme.NodeFlowThemeDefaults
 
 /** 底部导航页签：编辑器 / 已保存（PRD §2 精简后仅两项），文案随语言切换 */
 enum class BottomTab {
@@ -16,27 +17,40 @@ enum class BottomTab {
     SAVED,
 }
 
+/**
+ * 底部导航（阶段三换肤）：紫色底 + 选中胶囊指示器，
+ * 图标使用项目矢量资源 ic_nf_editor / ic_nf_saved（单色，随主题 tint 着色）。
+ */
 @Composable
 fun BottomNavBar(
     selected: BottomTab,
     onSelect: (BottomTab) -> Unit,
 ) {
-    NavigationBar {
+    val colors = NodeFlowThemeDefaults.colors
+    NavigationBar(containerColor = colors.navBarBg) {
         BottomTab.entries.forEach { tab ->
             NavigationBarItem(
                 selected = tab == selected,
                 onClick = { onSelect(tab) },
-                icon = { Icon(imageVector = iconFor(tab), contentDescription = labelFor(tab)) },
+                icon = {
+                    Icon(
+                        painter = painterResource(iconResFor(tab)),
+                        contentDescription = labelFor(tab),
+                    )
+                },
                 label = { Text(labelFor(tab)) },
+                colors = NavigationBarItemDefaults.colors(
+                    indicatorColor = colors.navIndicator,
+                ),
             )
         }
     }
 }
 
-// 仅使用 material-icons-core 内置图标，不引入 icons-extended
-private fun iconFor(tab: BottomTab) = when (tab) {
-    BottomTab.EDITOR -> Icons.Filled.Home
-    BottomTab.SAVED -> Icons.AutoMirrored.Filled.List
+// 矢量资源图标：编辑器 = 画布+画笔，已保存 = 文件夹+文档（替代易歧义的内置图标）
+private fun iconResFor(tab: BottomTab) = when (tab) {
+    BottomTab.EDITOR -> R.drawable.ic_nf_editor
+    BottomTab.SAVED -> R.drawable.ic_nf_saved
 }
 
 private fun labelFor(tab: BottomTab): String = when (tab) {

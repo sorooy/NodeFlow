@@ -28,6 +28,7 @@ import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.ui.res.painterResource
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -45,6 +46,7 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import com.nodeflow.app.R
 import com.nodeflow.app.model.SavedFileItem
 import com.nodeflow.app.state.EditorController
 import com.nodeflow.app.state.EditorState
@@ -299,18 +301,46 @@ private fun SavedFileRow(
                 DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
                     DropdownMenuItem(
                         text = { Text(S.menuOpen) },
+                        leadingIcon = {
+                            Icon(
+                                painter = painterResource(R.drawable.ic_nf_saved),
+                                contentDescription = null,
+                                modifier = Modifier.size(18.dp),
+                            )
+                        },
                         onClick = { menuOpen = false; onOpen() },
                     )
                     DropdownMenuItem(
                         text = { Text(S.menuRename) },
+                        leadingIcon = {
+                            Icon(
+                                painter = painterResource(R.drawable.ic_nf_rename),
+                                contentDescription = null,
+                                modifier = Modifier.size(18.dp),
+                            )
+                        },
                         onClick = { menuOpen = false; onRename() },
                     )
                     DropdownMenuItem(
                         text = { Text(S.menuExportPng) },
+                        leadingIcon = {
+                            Icon(
+                                painter = painterResource(R.drawable.ic_nf_export),
+                                contentDescription = null,
+                                modifier = Modifier.size(18.dp),
+                            )
+                        },
                         onClick = { menuOpen = false; onExportPng() },
                     )
                     DropdownMenuItem(
                         text = { Text(S.menuDelete) },
+                        leadingIcon = {
+                            Icon(
+                                painter = painterResource(R.drawable.ic_nf_delete),
+                                contentDescription = null,
+                                modifier = Modifier.size(18.dp),
+                            )
+                        },
                         onClick = { menuOpen = false; onDelete() },
                     )
                 }

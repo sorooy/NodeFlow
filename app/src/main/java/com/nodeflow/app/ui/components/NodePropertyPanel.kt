@@ -18,6 +18,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
@@ -28,8 +29,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.nodeflow.app.R
 import com.nodeflow.app.model.NodeShape
 import com.nodeflow.app.state.EditorState
 import com.nodeflow.app.ui.S
@@ -54,8 +57,8 @@ fun NodePropertyPanel(
 
     Surface(
         shape = RoundedCornerShape(topStart = 16.dp, topEnd = 16.dp),
-        color = MaterialTheme.colorScheme.surface,
-        tonalElevation = 3.dp,
+        // 阶段三换肤：面板底色走语义键（浅紫 #F3EDF7 / 深紫 #2B2635）
+        color = colors.panelBg,
         shadowElevation = 8.dp,
         modifier = modifier.fillMaxWidth(),
     ) {
@@ -109,6 +112,12 @@ fun NodePropertyPanel(
                         .weight(1f)
                         .height(44.dp),
                 ) {
+                    Icon(
+                        painter = painterResource(R.drawable.ic_nf_edit_text),
+                        contentDescription = null,
+                        modifier = Modifier.size(18.dp),
+                    )
+                    Spacer(Modifier.width(6.dp))
                     Text(S.panelEditText, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
                 Spacer(Modifier.size(10.dp))
@@ -119,6 +128,13 @@ fun NodePropertyPanel(
                         .weight(1f)
                         .height(44.dp),
                 ) {
+                    // 形状预览图标随当前形状循环切换（圆角/矩形/菱形/胶囊）
+                    Icon(
+                        painter = painterResource(shapeIconRes(node.shape)),
+                        contentDescription = null,
+                        modifier = Modifier.size(18.dp),
+                    )
+                    Spacer(Modifier.width(6.dp))
                     Text(
                         "${S.panelShape}: ${shapeLabel(node.shape)}",
                         maxLines = 1,
@@ -127,6 +143,13 @@ fun NodePropertyPanel(
                 }
                 Spacer(Modifier.size(8.dp))
                 TextButton(onClick = { state.deleteNode(node.id) }) {
+                    Icon(
+                        painter = painterResource(R.drawable.ic_nf_delete),
+                        contentDescription = null,
+                        tint = colors.danger,
+                        modifier = Modifier.size(18.dp),
+                    )
+                    Spacer(Modifier.width(4.dp))
                     Text(S.panelDelete, color = colors.danger)
                 }
             }
@@ -254,6 +277,14 @@ private fun TokenRow(
             }
         }
     }
+}
+
+/** 形状 → 预览图标资源（面板形状按钮随 cycleNodeShape 动态切换） */
+private fun shapeIconRes(shape: NodeShape) = when (shape) {
+    NodeShape.ROUNDED_RECTANGLE -> R.drawable.ic_nf_shape_rounded
+    NodeShape.RECTANGLE -> R.drawable.ic_nf_shape_rect
+    NodeShape.DIAMOND -> R.drawable.ic_nf_shape_diamond
+    NodeShape.PILL -> R.drawable.ic_nf_shape_pill
 }
 
 private fun shapeLabel(shape: NodeShape): String = when (shape) {

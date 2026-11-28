@@ -2,43 +2,68 @@ package com.nodeflow.app.ui.theme
 
 import androidx.compose.ui.graphics.Color
 
-// ---- 浅色主题（Material3 基础色板）----
-val LightPrimary = Color(0xFF2563EB)
+// ---- 浅色主题（Material3 紫色基线，锚定设计稿：顶栏 #F3EDF7、胶囊 #E8DEF8）----
+val LightPrimary = Color(0xFF6750A4)
 val LightOnPrimary = Color(0xFFFFFFFF)
-val LightBackground = Color(0xFFF8FAFC)
-val LightOnBackground = Color(0xFF0F172A)
+val LightPrimaryContainer = Color(0xFFEADDFF)
+val LightOnPrimaryContainer = Color(0xFF21005D)
+val LightSecondaryContainer = Color(0xFFE8DEF8)
+val LightOnSecondaryContainer = Color(0xFF1D192B)
+val LightBackground = Color(0xFFFEF7FF)
+val LightOnBackground = Color(0xFF1D1B20)
 val LightSurface = Color(0xFFFFFFFF)
-val LightOnSurface = Color(0xFF0F172A)
-val LightSurfaceVariant = Color(0xFFE2E8F0)
-val LightOnSurfaceVariant = Color(0xFF475569)
+val LightOnSurface = Color(0xFF1D1B20)
+val LightSurfaceVariant = Color(0xFFE7E0EC)
+val LightOnSurfaceVariant = Color(0xFF49454F)
+val LightOutline = Color(0xFF79747E)
+val LightOutlineVariant = Color(0xFFCAC4D0)
 
-// ---- 深色主题（Material3 基础色板）----
-val DarkPrimary = Color(0xFF60A5FA)
-val DarkOnPrimary = Color(0xFF0B1220)
-val DarkBackground = Color(0xFF0F172A)
-val DarkOnBackground = Color(0xFFE2E8F0)
-val DarkSurface = Color(0xFF1E293B)
-val DarkOnSurface = Color(0xFFE2E8F0)
-val DarkSurfaceVariant = Color(0xFF334155)
-val DarkOnSurfaceVariant = Color(0xFF94A3B8)
+// ---- 深色主题（沉稳深紫：底 #1D1B20、面 #2B2635、主 #D0BCFF，描边/文字对比度提升）----
+val DarkPrimary = Color(0xFFD0BCFF)
+val DarkOnPrimary = Color(0xFF381E72)
+val DarkPrimaryContainer = Color(0xFF4F378B)
+val DarkOnPrimaryContainer = Color(0xFFEADDFF)
+val DarkSecondaryContainer = Color(0xFF4A4458)
+val DarkOnSecondaryContainer = Color(0xFFE8DEF8)
+val DarkBackground = Color(0xFF1D1B20)
+val DarkOnBackground = Color(0xFFE6E0E9)
+val DarkSurface = Color(0xFF2B2635)
+val DarkOnSurface = Color(0xFFEADDFF)
+val DarkSurfaceVariant = Color(0xFF49454F)
+val DarkOnSurfaceVariant = Color(0xFFCAC4D0)
+val DarkOutline = Color(0xFF938F99)
+val DarkOutlineVariant = Color(0xFF49454F)
 
-// ---- 画布语义色（浅色）----
-val LightCanvasBackground = Color(0xFFF8FAFC)
-val LightCanvasDot = Color(0xFFCBD5E1)
+// ---- 阶段三换肤语义键：顶栏 / 底部导航 / 选中胶囊 / 缩放胶囊 / 属性面板 ----
+val LightTopBar = Color(0xFFF3EDF7)
+val LightNavBarBg = Color(0xFFF3EDF7)
+val LightNavIndicator = Color(0xFFE8DEF8)
+val LightZoomPill = Color(0xFFE8DEF8)
+val LightPanelBg = Color(0xFFF3EDF7)
+
+val DarkTopBar = Color(0xFF2B2635)
+val DarkNavBarBg = Color(0xFF2B2635)
+val DarkNavIndicator = Color(0xFF4A4458)
+val DarkZoomPill = Color(0xFF4A4458)
+val DarkPanelBg = Color(0xFF2B2635)
+
+// ---- 画布语义色（浅色：纯白画布 + 紫灰点阵）----
+val LightCanvasBackground = Color(0xFFFFFFFF)
+val LightCanvasDot = Color(0xFFC9C2DB)
 val LightNodeFill = Color(0xFFFFFFFF)
-val LightNodeBorder = Color(0xFF94A3B8)
-val LightNodeText = Color(0xFF0F172A)
-val LightEdge = Color(0xFF64748B)
+val LightNodeBorder = Color(0xFF8B84A5)
+val LightNodeText = Color(0xFF1D1B20)
+val LightEdge = Color(0xFF6D6792)
 val LightEdgeLabelBackground = Color(0xFFFFFFFF)
 
-// ---- 画布语义色（深色）----
-val DarkCanvasBackground = Color(0xFF0F172A)
-val DarkCanvasDot = Color(0xFF334155)
-val DarkNodeFill = Color(0xFF1E293B)
-val DarkNodeBorder = Color(0xFF64748B)
-val DarkNodeText = Color(0xFFE2E8F0)
-val DarkEdge = Color(0xFF94A3B8)
-val DarkEdgeLabelBackground = Color(0xFF1E293B)
+// ---- 画布语义色（深色：深紫底 + 提亮点阵/描边，保证不发闷）----
+val DarkCanvasBackground = Color(0xFF1D1B20)
+val DarkCanvasDot = Color(0xFF4A4458)
+val DarkNodeFill = Color(0xFF2B2635)
+val DarkNodeBorder = Color(0xFF8F86B3)
+val DarkNodeText = Color(0xFFEADDFF)
+val DarkEdge = Color(0xFFA49BC0)
+val DarkEdgeLabelBackground = Color(0xFF2B2635)
 
 // ---- 节点样式 Token 调色板（浅色主题，面板色块与解析共用）----
 val LightBorderTokens = mapOf(
@@ -51,8 +76,8 @@ val LightBorderTokens = mapOf(
 )
 val LightTextTokens = mapOf(
     "default" to LightNodeText,
-    "dark" to Color(0xFF0F172A),
-    "white" to Color(0xFFF8FAFC),
+    "dark" to Color(0xFF1D1B20),
+    "white" to Color(0xFFFEF7FF),
     "blue" to Color(0xFF2563EB),
     "red" to Color(0xFFDC2626),
 )
@@ -62,36 +87,36 @@ val LightFillTokens = mapOf(
     "green" to Color(0xFFDCFCE7),
     "yellow" to Color(0xFFFEF9C3),
     "purple" to Color(0xFFEDE9FE),
-    "gray" to Color(0xFFF1F5F9),
+    "gray" to Color(0xFFF1EFF5),
 )
 
 // ---- 节点样式 Token 调色板（深色主题）----
 val DarkBorderTokens = mapOf(
     "default" to DarkNodeBorder,
-    "blue" to Color(0xFF60A5FA),
+    "blue" to Color(0xFF93C5FD),
     "green" to Color(0xFF4ADE80),
     "red" to Color(0xFFF87171),
     "orange" to Color(0xFFFBBF24),
-    "purple" to Color(0xFFA78BFA),
+    "purple" to Color(0xFFB39DFA),
 )
 val DarkTextTokens = mapOf(
     "default" to DarkNodeText,
-    "dark" to Color(0xFF0F172A),
-    "white" to Color(0xFFF8FAFC),
+    "dark" to Color(0xFF1D1B20),
+    "white" to Color(0xFFFEF7FF),
     "blue" to Color(0xFF93C5FD),
     "red" to Color(0xFFFCA5A5),
 )
 val DarkFillTokens = mapOf(
     "default" to DarkNodeFill,
-    "blue" to Color(0xFF1E3A5F),
-    "green" to Color(0xFF14532D),
-    "yellow" to Color(0xFF713F12),
-    "purple" to Color(0xFF4C1D95),
-    "gray" to Color(0xFF334155),
+    "blue" to Color(0xFF24344F),
+    "green" to Color(0xFF1B4332),
+    "yellow" to Color(0xFF5C3D10),
+    "purple" to Color(0xFF45286B),
+    "gray" to Color(0xFF3A3548),
 )
 
 // ---- 状态色 ----
 val DirtyIndicatorLight = Color(0xFFF59E0B)
 val DirtyIndicatorDark = Color(0xFFFBBF24)
-val DangerLight = Color(0xFFDC2626)
-val DangerDark = Color(0xFFF87171)
+val DangerLight = Color(0xFFB3261E)
+val DangerDark = Color(0xFFF2B8B5)

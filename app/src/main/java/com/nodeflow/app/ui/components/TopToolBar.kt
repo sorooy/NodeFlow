@@ -35,9 +35,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.nodeflow.app.R
 import com.nodeflow.app.ui.S
 import com.nodeflow.app.ui.theme.NodeFlowThemeDefaults
 
@@ -129,6 +131,8 @@ fun TopToolBar(
         modifier = Modifier
             .fillMaxWidth()
             .statusBarsPadding(),
+        // 阶段三换肤：顶栏底色走语义键（浅紫 #F3EDF7 / 深紫 #2B2635），不写死孤立色值
+        color = NodeFlowThemeDefaults.colors.topBar,
         shadowElevation = 4.dp,
     ) {
         Column {
@@ -164,8 +168,16 @@ fun TopToolBar(
                     onSettings = onSettings,
                 )
                 TextButton(onClick = onToggleLanguage) { Text(S.langButton) }
-                TextButton(onClick = onToggleTheme) {
-                    Text(if (isDarkTheme) S.themeLight else S.themeDark)
+                // 主题切换：日/月图标随当前主题互换（浅色显示月→切深色，深色显示日→切浅色），
+                // 图标为单色矢量资源，tint 走 primary 保证深浅主题对比度
+                IconButton(onClick = onToggleTheme) {
+                    Icon(
+                        painter = painterResource(
+                            if (isDarkTheme) R.drawable.ic_nf_sun else R.drawable.ic_nf_moon,
+                        ),
+                        contentDescription = if (isDarkTheme) S.themeLight else S.themeDark,
+                        tint = MaterialTheme.colorScheme.primary,
+                    )
                 }
             }
 

@@ -24,6 +24,8 @@ app/src/main/java/com/nodeflow/app/
 ## 3. 坐标与主题策略
 - **坐标系统：** 节点坐标与尺寸统一存储为世界坐标（单位 dp）；连线锚点不落盘，绘制与命中时按两节点矩形边界在世界坐标系实时计算（自动路由，节点移动时连线自动跟随）。交互命中与画布绘制均通过视口偏移（offset）与缩放比例（scale）经统一的坐标转换工具完成换算。
 - **主题策略：** 配色由 AI 结合清爽现代的流程图视觉风格统一设计，语义化颜色 Token 封装于 `ui/theme/`，完整支持浅色与深色模式切换，组件内不写死孤立色值。系统状态栏图标深浅色（`isAppearanceLightStatusBars`）随主题同步切换，保证浅色/深色背景下的对比度。
+- **阶段三紫色换肤（浅紫/深紫双套）：** 色值锚定设计稿与 Material3 紫色基线——浅色顶栏/导航 `#F3EDF7`、胶囊/缩放条 `#E8DEF8`、画布纯白；深色底 `#1D1B20`、面 `#2B2635`、主色 `#D0BCFF`，点阵提亮至 `#4A4458`、节点文字/描边提对比（`#EADDFF`）。`NodeFlowColors` 扩展 5 个界面语义键：`topBar`（顶栏）、`navBarBg`/`navIndicator`（底部导航底与选中胶囊）、`zoomPill`（缩放胶囊）、`panelBg`（属性面板）；节点样式 Token（填充/边框/文字三组映射）仅调整深色默认值，其余保持内容色稳定。缩略图与 PNG/SVG 导出经 `themeColors` 渲染，深浅主题所见即所得。
+- **矢量图标资产（阶段三）：** `res/drawable/ic_nf_*.xml` 共 15 个 24dp 单色线性 VectorDrawable（纯黑绘制、`strokeWidth 2`、圆角端点），供 Compose `painterResource` + 主题 tint 着色：主题切换 `ic_nf_sun/moon`、语言 `ic_nf_language`、保存 `ic_nf_save`、底部导航 `ic_nf_editor/ic_nf_saved`（替代易歧义的内置 Home/对勾图标）、面板 `ic_nf_edit_text/ic_nf_delete` 与形状预览 `ic_nf_shape_rect/rounded/diamond/pill`（随 `cycleNodeShape` 动态切换）、列表菜单 `ic_nf_rename/ic_nf_export/ic_nf_import`。设计源稿与手写 SVG 见 `design/icon.svg`、`design/icon-glyph.svg`。
 
 ## 4. 版本基线
 | 项 | 值 | 备注 |

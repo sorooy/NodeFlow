@@ -182,10 +182,11 @@ fun FlowCanvas(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(6.dp),
         ) {
+            // 缩放胶囊：底色走 zoomPill 语义键（浅紫 #E8DEF8 / 深紫 #4A4458），百分比与 +/- 对比度随主题
             Surface(
                 shape = MaterialTheme.shapes.small,
                 shadowElevation = 2.dp,
-                color = MaterialTheme.colorScheme.surface,
+                color = NodeFlowThemeDefaults.colors.zoomPill,
             ) {
                 Text(
                     text = "${(state.viewport.scale * 100).roundToInt()}%",
@@ -194,12 +195,20 @@ fun FlowCanvas(
                     modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
                 )
             }
-            Surface(shape = CircleShape, shadowElevation = 2.dp, color = MaterialTheme.colorScheme.surface) {
+            Surface(
+                shape = CircleShape,
+                shadowElevation = 2.dp,
+                color = NodeFlowThemeDefaults.colors.zoomPill,
+            ) {
                 IconButton(onClick = { state.zoomBy(EditorState.ZOOM_STEP) }) {
                     Text("+")
                 }
             }
-            Surface(shape = CircleShape, shadowElevation = 2.dp, color = MaterialTheme.colorScheme.surface) {
+            Surface(
+                shape = CircleShape,
+                shadowElevation = 2.dp,
+                color = NodeFlowThemeDefaults.colors.zoomPill,
+            ) {
                 IconButton(onClick = { state.zoomBy(1f / EditorState.ZOOM_STEP) }) {
                     Text("−")
                 }
