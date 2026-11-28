@@ -38,6 +38,8 @@ data class NodeFlowColors(
     val panelBg: Color,
     /** 顶栏操作按钮胶囊底色（设计稿浅色为白色胶囊，深色提亮一档保证可见） */
     val opPillBg: Color,
+    /** 拖拽智能辅助对齐线（Smart Guides，虚线，浅/深主题高对比紫） */
+    val smartGuide: Color,
     /** 节点样式 Token → 实际颜色映射（面板色块与画布解析共用，深浅主题各自构造） */
     val nodeBorderTokens: Map<String, Color>,
     val nodeTextTokens: Map<String, Color>,
@@ -64,6 +66,7 @@ private fun lightNodeFlowColors() = NodeFlowColors(
     zoomPill = LightZoomPill,
     panelBg = LightPanelBg,
     opPillBg = LightOpPillBg,
+    smartGuide = LightSmartGuide,
     nodeBorderTokens = LightBorderTokens,
     nodeTextTokens = LightTextTokens,
     nodeFillTokens = LightFillTokens,
@@ -85,6 +88,7 @@ private fun darkNodeFlowColors() = NodeFlowColors(
     zoomPill = DarkZoomPill,
     panelBg = DarkPanelBg,
     opPillBg = DarkOpPillBg,
+    smartGuide = DarkSmartGuide,
     nodeBorderTokens = DarkBorderTokens,
     nodeTextTokens = DarkTextTokens,
     nodeFillTokens = DarkFillTokens,

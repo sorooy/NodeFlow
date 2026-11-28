@@ -5,7 +5,9 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.unit.IntSize
+import com.nodeflow.app.canvas.GuideOverlay
 import com.nodeflow.app.canvas.LayoutManager
+import com.nodeflow.app.canvas.SmartGuides
 import com.nodeflow.app.model.Diagram
 import com.nodeflow.app.model.FlowEdge
 import com.nodeflow.app.model.FlowNode
@@ -154,6 +156,8 @@ class EditorState {
         undoStack = emptyList()
         redoStack = emptyList()
         pendingDragEntry = null
+        dragGuides = null
+        dragAnchorId = null
         savedContent = HistoryEntry(diagram.nodes, diagram.edges)
     }
 
@@ -224,9 +228,21 @@ class EditorState {
 
     private var pendingDragEntry: HistoryEntry? = null
 
+    /** 拖拽智能辅助线（瞬态 UI 状态：仅拖拽中存在，不入 Diagram/历史/导出，架构 §6） */
+    var dragGuides: GuideOverlay? by mutableStateOf(null)
+        private set
+
+    /** 拖拽锚点：被拖节点拖拽起始的世界坐标（吸附候选基于「起点 + 累计原始位移」，保证越阈平滑脱离） */
+    private var dragAnchorId: String? = null
+    private var dragAnchor = Offset.Zero
+    private var dragRawDelta = Offset.Zero
+
     /** 手指按下命中节点时调用，暂存拖拽前快照 */
     fun beginNodeDrag() {
         pendingDragEntry = HistoryEntry(nodes, edges)
+        dragAnchorId = null // 锚点在首次 moveNodeBy 时按命中节点初始化
+        dragRawDelta = Offset.Zero
+        dragGuides = null
     }
 
     /** 手指抬起且发生过拖拽：暂存快照入栈（位置未变则丢弃） */
@@ -237,11 +253,15 @@ class EditorState {
             undoStack = (undoStack + entry).takeLast(MAX_HISTORY)
             redoStack = emptyList()
         }
+        dragGuides = null
+        dragAnchorId = null
     }
 
-    /** 拖拽被中断（如切双指变视口操作）：丢弃暂存快照 */
+    /** 拖拽被中断（如切双指变视口操作）：丢弃暂存快照，立即清除辅助线 */
     fun discardNodeDrag() {
         pendingDragEntry = null
+        dragGuides = null
+        dragAnchorId = null
     }
 
     // ---- 文件绑定 ----
@@ -274,6 +294,8 @@ class EditorState {
         undoStack = emptyList()
         redoStack = emptyList()
         pendingDragEntry = null
+        dragGuides = null
+        dragAnchorId = null
         savedContent = HistoryEntry(emptyList(), emptyList())
     }
 
@@ -291,6 +313,8 @@ class EditorState {
         undoStack = emptyList()
         redoStack = emptyList()
         pendingDragEntry = null
+        dragGuides = null
+        dragAnchorId = null
         savedContent = HistoryEntry(diagram.nodes, diagram.edges)
     }
 
@@ -321,13 +345,32 @@ class EditorState {
         )
     }
 
-    /** 拖拽移动：屏幕像素增量换算为世界 dp 增量（不入历史，入栈见 commitNodeDrag） */
+    /** 拖拽移动：像素增量换算世界 dp，经智能吸附校正后落位（不入历史，入栈见 commitNodeDrag） */
     fun moveNodeBy(id: String, deltaPx: Offset) {
+        val node = nodes.firstOrNull { it.id == id } ?: return
         val dx = CoordinateTransformer.screenSizeToWorld(deltaPx.x, viewport.scale, density)
         val dy = CoordinateTransformer.screenSizeToWorld(deltaPx.y, viewport.scale, density)
-        nodes = nodes.map { node ->
-            if (node.id == id) node.copy(x = node.x + dx, y = node.y + dy) else node
+        // 候选位置 = 拖拽起点 + 累计原始位移（不经吸附修正），吸附只校正最终落点：
+        // 手指缓慢拖离吸附线时候选越出 6dp 阈值即刻脱离，不会黏线
+        if (dragAnchorId != id) {
+            dragAnchorId = id
+            dragAnchor = Offset(node.x, node.y)
+            dragRawDelta = Offset.Zero
         }
+        dragRawDelta = Offset(dragRawDelta.x + dx, dragRawDelta.y + dy)
+        val candidateX = dragAnchor.x + dragRawDelta.x
+        val candidateY = dragAnchor.y + dragRawDelta.y
+        val snap = SmartGuides.compute(
+            candidateX = candidateX,
+            candidateY = candidateY,
+            width = node.width,
+            height = node.height,
+            others = nodes.filter { it.id != id },
+        )
+        nodes = nodes.map { n ->
+            if (n.id == id) n.copy(x = candidateX + snap.snapDx, y = candidateY + snap.snapDy) else n
+        }
+        dragGuides = snap.overlay.takeIf { !it.isEmpty }
     }
 
     fun updateNodeText(id: String, text: String) {

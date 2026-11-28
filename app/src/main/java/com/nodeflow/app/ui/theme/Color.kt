@@ -41,6 +41,7 @@ val LightNavIndicator = Color(0xFFE8DEF8)
 val LightZoomPill = Color(0xFFE8DEF8)
 val LightPanelBg = Color(0xFFF3EDF7)
 val LightOpPillBg = Color(0xFFFFFFFF)
+val LightSmartGuide = Color(0xFF7C3AED)
 
 val DarkTopBar = Color(0xFF2B2635)
 val DarkNavBarBg = Color(0xFF2B2635)
@@ -48,6 +49,7 @@ val DarkNavIndicator = Color(0xFF4A4458)
 val DarkZoomPill = Color(0xFF4A4458)
 val DarkPanelBg = Color(0xFF2B2635)
 val DarkOpPillBg = Color(0xFF49454F)
+val DarkSmartGuide = Color(0xFFD0BCFF)
 
 // ---- 画布语义色（浅色：纯白画布 + 紫灰点阵）----
 val LightCanvasBackground = Color(0xFFFFFFFF)

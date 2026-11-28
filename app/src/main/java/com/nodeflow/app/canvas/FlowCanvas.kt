@@ -19,6 +19,8 @@ import androidx.compose.runtime.SideEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.PathEffect
+import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.PointMode
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
@@ -172,6 +174,54 @@ fun FlowCanvas(
                 val source = nodeById[edge.sourceId] ?: continue
                 val target = nodeById[edge.targetId] ?: continue
                 drawEdge(edge, source, target, vp, density, colors)
+            }
+
+            // ---- 智能辅助对齐线（拖拽吸附时显示）：绘制在节点/连线之上——对齐列常与
+            // 节点边缘/中心重合，垫在下层会被两侧节点填充完全遮挡；1.5dp 细虚线瞬态覆盖
+            // 为设计工具标准做法。仅存在于画布 UI 层，导出与缩略图不含此层 ----
+            state.dragGuides?.let { guides ->
+                val guideColor = colors.smartGuide
+                android.util.Log.d(
+                    "SmartGuides",
+                    "draw guides v=${guides.vertical.size} h=${guides.horizontal.size} axis=${guides.vertical.firstOrNull()?.axis}",
+                )
+                val guideStroke = 1.5.dp.toPx()
+                val dash = PathEffect.dashPathEffect(
+                    floatArrayOf(8.dp.toPx(), 6.dp.toPx()),
+                    0f,
+                )
+                for (line in guides.vertical) {
+                    drawLine(
+                        color = guideColor,
+                        start = Offset(
+                            CoordinateTransformer.worldToScreen(line.axis, vp.scale, vp.offsetX, density),
+                            CoordinateTransformer.worldToScreen(line.start, vp.scale, vp.offsetY, density),
+                        ),
+                        end = Offset(
+                            CoordinateTransformer.worldToScreen(line.axis, vp.scale, vp.offsetX, density),
+                            CoordinateTransformer.worldToScreen(line.end, vp.scale, vp.offsetY, density),
+                        ),
+                        strokeWidth = guideStroke,
+                        cap = StrokeCap.Round,
+                        pathEffect = dash,
+                    )
+                }
+                for (line in guides.horizontal) {
+                    drawLine(
+                        color = guideColor,
+                        start = Offset(
+                            CoordinateTransformer.worldToScreen(line.start, vp.scale, vp.offsetX, density),
+                            CoordinateTransformer.worldToScreen(line.axis, vp.scale, vp.offsetY, density),
+                        ),
+                        end = Offset(
+                            CoordinateTransformer.worldToScreen(line.end, vp.scale, vp.offsetX, density),
+                            CoordinateTransformer.worldToScreen(line.axis, vp.scale, vp.offsetY, density),
+                        ),
+                        strokeWidth = guideStroke,
+                        cap = StrokeCap.Round,
+                        pathEffect = dash,
+                    )
+                }
             }
         }
 

@@ -24,7 +24,7 @@ app/src/main/java/com/nodeflow/app/
 ## 3. 坐标与主题策略
 - **坐标系统：** 节点坐标与尺寸统一存储为世界坐标（单位 dp）；连线锚点不落盘，绘制与命中时按两节点矩形边界在世界坐标系实时计算（自动路由，节点移动时连线自动跟随）。交互命中与画布绘制均通过视口偏移（offset）与缩放比例（scale）经统一的坐标转换工具完成换算。
 - **主题策略：** 配色由 AI 结合清爽现代的流程图视觉风格统一设计，语义化颜色 Token 封装于 `ui/theme/`，完整支持浅色与深色模式切换，组件内不写死孤立色值。系统状态栏图标深浅色（`isAppearanceLightStatusBars`）随主题同步切换，保证浅色/深色背景下的对比度。
-- **阶段三紫色换肤（浅紫/深紫双套）：** 色值锚定设计稿与 Material3 紫色基线——浅色顶栏/导航 `#F3EDF7`、胶囊/缩放条 `#E8DEF8`、画布纯白；深色底 `#1D1B20`、面 `#2B2635`、主色 `#D0BCFF`，点阵提亮至 `#4A4458`、节点文字/描边提对比（`#EADDFF`）。`NodeFlowColors` 扩展 5 个界面语义键：`topBar`（顶栏）、`navBarBg`/`navIndicator`（底部导航底与选中胶囊）、`zoomPill`（缩放胶囊）、`panelBg`（属性面板）；节点样式 Token（填充/边框/文字三组映射）仅调整深色默认值，其余保持内容色稳定。缩略图与 PNG/SVG 导出经 `themeColors` 渲染，深浅主题所见即所得。
+- **阶段三紫色换肤（浅紫/深紫双套）：** 色值锚定设计稿与 Material3 紫色基线——浅色顶栏/导航 `#F3EDF7`、胶囊/缩放条 `#E8DEF8`、画布纯白；深色底 `#1D1B20`、面 `#2B2635`、主色 `#D0BCFF`，点阵提亮至 `#4A4458`、节点文字/描边提对比（`#EADDFF`）。`NodeFlowColors` 扩展 6 个界面语义键：`topBar`（顶栏）、`navBarBg`/`navIndicator`（底部导航底与选中胶囊）、`zoomPill`（缩放胶囊）、`panelBg`（属性面板）、`smartGuide`（拖拽辅助对齐线）；节点样式 Token（填充/边框/文字三组映射）仅调整深色默认值，其余保持内容色稳定。缩略图与 PNG/SVG 导出经 `themeColors` 渲染，深浅主题所见即所得。
 - **矢量图标资产（阶段三）：** `res/drawable/ic_nf_*.xml` 共 15 个 24dp 单色线性 VectorDrawable（纯黑绘制、`strokeWidth 2`、圆角端点），供 Compose `painterResource` + 主题 tint 着色：主题切换 `ic_nf_sun/moon`、语言 `ic_nf_language`、保存 `ic_nf_save`、底部导航 `ic_nf_editor/ic_nf_saved`（替代易歧义的内置 Home/对勾图标）、面板 `ic_nf_edit_text/ic_nf_delete` 与形状预览 `ic_nf_shape_rect/rounded/diamond/pill`（随 `cycleNodeShape` 动态切换）、列表菜单 `ic_nf_rename/ic_nf_export/ic_nf_import`。设计源稿与手写 SVG 见 `design/icon.svg`、`design/icon-glyph.svg`。
 - **设计稿精准对齐（阶段三收尾，源稿 `NodeFlow.ai`）：** 顶栏操作栏重建为「图标+文字」白色胶囊按钮（`opPillBg` 语义键：浅 `#FFFFFF` / 深 `#49454F`，图标 18dp 上、10sp 标签下、圆角 12dp），8 个按钮各占 `weight(1f)` 等宽单元格均匀铺满整行、顺序对齐设计稿 `撤销 重做 │ 连接 添加 适应 清除 保存 导出`（重做后 1dp 竖线分组，`outlineVariant` 着色）；连接激活态用主色、禁用态（撤销/重做栈空、无待保存点）降为次级色；缩放胶囊圆角改 10dp（对齐设计稿 31% 比例）；底部导航「编辑器」换 `ic_nf_home` 房子图标（对勾图标按需求弃用）。任意宽度下整行均匀分布、行永不溢出（极端字体缩放下标签省略号兜底）；顶栏 EN/主题入口按产品要求保留（设计稿未画）。
 
@@ -83,6 +83,7 @@ data class SavedFileItem(id, name, createdAt, updatedAt)                        
 - **节点属性面板：** 选中节点时底部浮出（AnimatedVisibility）：填充/边框/文字三行 Token 色板（行距 14dp、色块 32dp、选中色块双层高亮环、横向滑动兜底），细分隔线之下为快捷操作行——左侧「编辑文本 / 切换形状」胶囊次级按钮、右侧独立「删除」；颜色变更经 `NodePalette` 按 Token 解析。
 - **保留算法（入口暂移除）：** `canvas/LayoutManager`（分层自动排版）与 `model/DiagramTemplates`（预设模板）已实现并保留在代码库中，当前版本顶栏未提供入口，后续可经设置页恢复。
 - **流向：** UI 事件（手势/按钮）→ `state/` 状态变更 → `canvas/` 只读 state 渲染与命中计算 → 保存时由 `state/` 快照交给 `storage/` 落盘 → 成功后更新基线重置待保存点。
+- **节点辅助对齐线（Smart Guides，阶段四）：** 纯几何计算封装于 `canvas/SmartGuides`（无 Compose 依赖）：拖拽节点取左/水平中/右与上/垂直中/下三条候选线，与其余静止节点对应线比对，差值 ≤6dp（`SNAP_THRESHOLD_DP`，世界坐标系）即输出该轴轻吸附偏移（x/y 独立判定）；吸附生效时生成贯穿「移动节点 ∪ 全部对齐节点」包围盒、两端各延伸 24dp 的辅助线段。候选位置基于「拖拽起点 + 累计原始位移」（吸附只校正落点），保证手指越出阈值即平滑脱离、不黏线。状态：`EditorState.dragGuides`（瞬态 Compose State，不入 Diagram/历史/JSON）；清理钩子覆盖 `commitNodeDrag`（抬手）/`discardNodeDrag`（未位移抬起、切双指）/`clearForNewDraft`/`restoreFromDiagram`/`restoreUnbound`。渲染：FlowCanvas 于节点/连线层之上绘制 1.5dp 虚线（`smartGuide` 语义 Token，浅 `#7C3AED`/深 `#D0BCFF`）——对齐列常与节点边缘/中心重合，垫在下层会被节点填充完全遮挡，置顶绘制为设计工具标准做法。历史与导出零侵入：吸附只影响最终落点（每手势仍一条快照），PNG/SVG/缩略图/JSON 不含辅助线。
 - **边界：** `storage/` 只碰磁盘、不持有编辑状态；UI 层不直接调用 `storage/`；`canvas/` 不依赖 Compose 页面组件。
 
 ## 7. 缩略图与导出规格
