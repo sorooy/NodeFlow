@@ -32,3 +32,4 @@
 - [x] **全局紫色主题（浅紫 + 深紫）：** `Color.kt` 重写为紫系双套 Token（浅色顶栏/导航 #F3EDF7、胶囊 #E8DEF8、画布纯白；深色底 #1D1B20、面 #2B2635、主 #D0BCFF、点阵 #4A4458 提亮）；`NodeFlowColors` 新增 topBar/navBarBg/navIndicator/zoomPill/panelBg 5 个语义键并接线（顶栏、底部导航、缩放胶囊、属性面板），组件零孤立色值；节点样式 Token 深色默认值提对比（描边 #8F86B3、文字 #EADDFF）。
 - [x] **缩放胶囊与导出视觉核对：** 缩放胶囊百分比显示沿用（换 zoomPill 紫底后深浅主题对比度达标）；缩略图与 PNG/SVG 导出经 themeColors 自动跟随紫系渲染，深色导出所见即所得。
 - [x] **设计稿精准对齐（NodeFlow.ai）：** 操作栏重建为「图标+文字」白胶囊（新增 ic_nf_undo/redo/connect/fit/add/home 6 图标，顺序与竖线分组对齐设计稿：撤销 重做│连接 添加 适应 清除 保存 导出）；新增 opPillBg 语义键（浅白/深紫灰）；缩放胶囊圆角 10dp 对齐设计稿比例；底部导航「编辑器」换房子图标；竖屏 8 胶囊实测不裁边、横屏余量充足；顶栏 EN/主题入口按产品要求保留、「已保存」维持文件夹图标（弃用对勾）。
+- [x] **旋转状态丢失修复：** Manifest 为 MainActivity 声明 configChanges（orientation/screenSize/screenLayout/smallestScreenSize/keyboardHidden），旋转/分屏尺寸变更不再重建 Activity——画布内容、撤销历史、页签、视口完整保留（模拟器实测：加节点+深色主题旋转后全部保持，「适应」正常回中）；新增 `ui/AppTheme` 将深浅主题持久化到 SharedPreferences（与 AppLang 同文件模式），进程被杀重启后主题不重置（实测保持深色）。

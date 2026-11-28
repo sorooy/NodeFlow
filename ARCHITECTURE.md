@@ -78,6 +78,7 @@ data class SavedFileItem(id, name, createdAt, updatedAt)                        
 
 ## 6. 状态流向与渲染管线
 - **单一状态源：** `state/EditorState` 持有 `nodes / edges / viewport / isDirty / activeFileId / activeFileName`（Compose State），撤销/重做历史栈亦挂于此。
+- **配置变更与主题持久化：** `MainActivity` 在 Manifest 声明 `configChanges`（orientation/screenSize/screenLayout/smallestScreenSize/keyboardHidden），旋转等配置变更不重建 Activity，画布内容/撤销历史/页签/视口天然保留（旋转后节点仍在原世界坐标，必要时「适应」回中）；深浅主题经 `ui/AppTheme`（SharedPreferences `nodeflow_settings`，与 `AppLang` 同文件）持久化，进程被杀后主题不重置；未保存画布内容在进程死亡时按 PRD 显式保存模型清空。
 - **撤销/重做（快照式）：** 任何可逆修改（节点增删、拖拽结束位移、文本修改、连线增删、样式/形状变更）在变更前将内容快照入 undo 栈并清空 redo 栈；节点连续拖拽过程不入栈，仅在手指抬起且位置变化时记录一次；栈上限 100 条。`isDirty` 为派生值：当前内容与已保存基线快照（`markSaved` 时记录）不一致即为未保存——撤销回退到已保存状态时待保存点自动熄灭。
 - **节点属性面板：** 选中节点时底部浮出（AnimatedVisibility）：填充/边框/文字三行 Token 色板（行距 14dp、色块 32dp、选中色块双层高亮环、横向滑动兜底），细分隔线之下为快捷操作行——左侧「编辑文本 / 切换形状」胶囊次级按钮、右侧独立「删除」；颜色变更经 `NodePalette` 按 Token 解析。
 - **保留算法（入口暂移除）：** `canvas/LayoutManager`（分层自动排版）与 `model/DiagramTemplates`（预设模板）已实现并保留在代码库中，当前版本顶栏未提供入口，后续可经设置页恢复。

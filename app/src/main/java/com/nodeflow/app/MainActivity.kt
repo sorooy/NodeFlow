@@ -35,6 +35,7 @@ import com.nodeflow.app.storage.DiagramRepository
 import com.nodeflow.app.storage.PngExportWriter
 import com.nodeflow.app.storage.TextExportWriter
 import com.nodeflow.app.ui.AppLang
+import com.nodeflow.app.ui.AppTheme
 import com.nodeflow.app.ui.S
 import com.nodeflow.app.ui.components.BottomNavBar
 import com.nodeflow.app.ui.components.BottomTab
@@ -62,18 +63,18 @@ private enum class PendingUnsavedAction { CLEAR, TEMPLATES, IMPORT_JSON, EXIT }
 class MainActivity : ComponentActivity() {
 
     private val editorState = EditorState()
-    private var isDarkTheme by mutableStateOf(false)
     private var selectedTab by mutableStateOf(BottomTab.EDITOR)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         AppLang.init(this)
+        AppTheme.init(this)
         setContent {
-            NodeFlowTheme(darkTheme = isDarkTheme) {
+            NodeFlowTheme(darkTheme = AppTheme.isDark) {
                 NodeFlowApp(
                     editorState = editorState,
-                    isDarkTheme = isDarkTheme,
-                    onToggleTheme = { isDarkTheme = !isDarkTheme },
+                    isDarkTheme = AppTheme.isDark,
+                    onToggleTheme = { AppTheme.toggle(applicationContext) },
                     selectedTab = selectedTab,
                     onTabSelected = { selectedTab = it },
                 )
