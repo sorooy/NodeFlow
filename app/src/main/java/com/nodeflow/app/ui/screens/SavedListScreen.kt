@@ -45,12 +45,11 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
-import com.nodeflow.app.canvas.DiagramExportRenderer
 import com.nodeflow.app.model.SavedFileItem
 import com.nodeflow.app.state.EditorController
 import com.nodeflow.app.state.EditorState
+import com.nodeflow.app.state.ExportResult
 import com.nodeflow.app.state.RenameResult
-import com.nodeflow.app.storage.PngExportWriter
 import com.nodeflow.app.ui.AppLang
 import com.nodeflow.app.ui.S
 import com.nodeflow.app.ui.components.DeleteConfirmDialog
@@ -59,9 +58,7 @@ import com.nodeflow.app.ui.theme.NodeFlowThemeDefaults
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 
 /**
  * 已保存文件列表页（PRD §4）：
@@ -87,7 +84,7 @@ fun SavedListScreen(
         Toast.makeText(context, message, Toast.LENGTH_SHORT).show()
     }
 
-    // 列表项导出 PNG（PRD §4）：SAF「保存到设备」，渲染规格同架构 §7
+    // 列表项导出 PNG（PRD §4）：SAF「保存到设备」，渲染/写入编排由 controller 封装（架构 §6）
     val exportPngLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.CreateDocument("image/png"),
     ) { uri ->
@@ -95,22 +92,10 @@ fun SavedListScreen(
         exportPngTarget = null
         if (uri != null && target != null) {
             scope.launch {
-                val diagram = withContext(Dispatchers.IO) { controller.readDiagram(target.id) }
-                val bitmap = diagram?.let {
-                    DiagramExportRenderer.render(
-                        diagram = it,
-                        colors = colors,
-                        background = colors.canvasBackground,
-                        maxLongestPx = 2048,
-                        marginWorldDp = 48f,
-                    )
-                }
-                when {
-                    diagram == null -> toast(S.exportReadFailed)
-                    bitmap == null -> toast(S.exportEmpty)
-                    else -> PngExportWriter.write(context, uri, bitmap)
-                        .onSuccess { toast(S.exportedPng) }
-                        .onFailure { toast(S.exportWriteFailed(it.message ?: "")) }
+                when (val result = controller.exportPng(context, uri, target.id)) {
+                    ExportResult.Success -> toast(S.exportedPng)
+                    ExportResult.Empty -> toast(S.exportEmpty)
+                    is ExportResult.Failure -> toast(S.exportWriteFailed(result.reason))
                 }
             }
         }

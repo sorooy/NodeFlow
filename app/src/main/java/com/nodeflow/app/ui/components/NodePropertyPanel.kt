@@ -32,7 +32,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.nodeflow.app.model.NodeShape
 import com.nodeflow.app.state.EditorState
-import com.nodeflow.app.ui.AppLang
 import com.nodeflow.app.ui.S
 import com.nodeflow.app.ui.theme.NodeFlowThemeDefaults
 import com.nodeflow.app.ui.theme.NodePalette

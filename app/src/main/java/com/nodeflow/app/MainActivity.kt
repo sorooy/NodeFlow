@@ -29,6 +29,7 @@ import com.nodeflow.app.model.Diagram
 import com.nodeflow.app.model.DiagramTemplates
 import com.nodeflow.app.state.EditorController
 import com.nodeflow.app.state.EditorState
+import com.nodeflow.app.state.ExportResult
 import com.nodeflow.app.storage.DiagramJson
 import com.nodeflow.app.storage.DiagramRepository
 import com.nodeflow.app.storage.PngExportWriter
@@ -47,16 +48,16 @@ import com.nodeflow.app.ui.screens.EditorScreen
 import com.nodeflow.app.ui.screens.SavedListScreen
 import com.nodeflow.app.ui.theme.NodeFlowTheme
 import com.nodeflow.app.ui.theme.NodeFlowThemeDefaults
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withContext
 
 /** 触发未保存确认后、确认完成前待执行的动作（PRD §3） */
 private enum class PendingUnsavedAction { CLEAR, TEMPLATES, IMPORT_JSON, EXIT }
 
 /**
- * NodeFlow 入口：主题挂载、底部导航与页面切换、保存与未保存确认编排、
- * 撤销/重做、整理、模板、导出/导入（V2）。
+ * NodeFlow 入口：主题挂载、底部导航与页面切换、保存与未保存确认编排。
+ * 导出/导入的渲染与写入统一由 [EditorController] 编排，本界面只发起 SAF 与展示结果。
  */
 class MainActivity : ComponentActivity() {
 
@@ -104,25 +105,22 @@ private fun NodeFlowApp(
     var showExportDialog by remember { mutableStateOf(false) }
     var pendingAction by remember { mutableStateOf<PendingUnsavedAction?>(null) }
 
-    // ---- SAF 选择器（须先于编排函数声明）----
+    fun toast(message: String) {
+        Toast.makeText(context, message, Toast.LENGTH_SHORT).show()
+    }
+
+    // ---- SAF 选择器：结果统一交由 controller 编排（渲染/写入/导入），UI 仅展示结果 ----
 
     val importJsonLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.OpenDocument(),
     ) { uri ->
         if (uri != null) {
             scope.launch {
-                val text = withContext(Dispatchers.IO) {
-                    context.contentResolver.openInputStream(uri)?.use {
-                        it.readBytes().toString(Charsets.UTF_8)
-                    }
-                }
-                val diagram = text?.let { DiagramJson.parseDiagram(it) }
-                if (diagram == null) {
-                    toast(context, S.importFailed)
-                } else {
-                    editorState.restoreUnbound(diagram)
-                    toast(context, S.importedJson)
+                if (controller.importJson(context, uri)) {
+                    toast(S.importedJson)
                     onTabSelected(BottomTab.EDITOR)
+                } else {
+                    toast(S.importFailed)
                 }
             }
         }
@@ -133,26 +131,11 @@ private fun NodeFlowApp(
     ) { uri ->
         if (uri != null) {
             scope.launch {
-                val bitmap = withContext(Dispatchers.IO) {
-                    DiagramExportRenderer.render(
-                        diagram = Diagram(
-                            id = editorState.activeFileId ?: "current",
-                            name = editorState.activeFileName ?: "",
-                            nodes = editorState.nodes,
-                            edges = editorState.edges,
-                            viewport = editorState.viewport,
-                        ),
-                        colors = canvasColors,
-                        background = canvasColors.canvasBackground,
-                        maxLongestPx = 2048,
-                        marginWorldDp = 48f,
-                    )
-                }
-                when {
-                    bitmap == null -> toast(context, S.exportEmpty)
-                    else -> PngExportWriter.write(context, uri, bitmap)
-                        .onSuccess { toast(context, S.exportedPng) }
-                        .onFailure { toast(context, S.exportWriteFailed(it.message ?: "")) }
+                when (val result = controller.exportPng(context, uri)) {
+                    ExportResult.Success -> toast(S.exportedPng)
+                    ExportResult.Empty -> toast(S.exportEmpty)
+                    is ExportResult.Failure ->
+                        toast(S.exportWriteFailed(result.reason))
                 }
             }
         }
@@ -163,27 +146,11 @@ private fun NodeFlowApp(
     ) { uri ->
         if (uri != null) {
             scope.launch {
-                val svg = withContext(Dispatchers.IO) {
-                    SvgExporter.export(
-                        diagram = Diagram(
-                            id = editorState.activeFileId ?: "current",
-                            name = editorState.activeFileName ?: "",
-                            nodes = editorState.nodes,
-                            edges = editorState.edges,
-                            viewport = editorState.viewport,
-                        ),
-                        colors = canvasColors,
-                        background = canvasColors.canvasBackground,
-                        maxLongestPx = 2048,
-                        marginWorldDp = 48f,
-                    )
-                }
-                if (svg == null) {
-                    toast(context, S.exportEmpty)
-                } else {
-                    TextExportWriter.write(context, uri, svg)
-                        .onSuccess { toast(context, S.exportedSvg) }
-                        .onFailure { toast(context, S.exportWriteFailed(it.message ?: "")) }
+                when (val result = controller.exportSvg(context, uri)) {
+                    ExportResult.Success -> toast(S.exportedSvg)
+                    ExportResult.Empty -> toast(S.exportEmpty)
+                    is ExportResult.Failure ->
+                        toast(S.exportWriteFailed(result.reason))
                 }
             }
         }
@@ -194,26 +161,14 @@ private fun NodeFlowApp(
     ) { uri ->
         if (uri != null) {
             scope.launch {
-                val json = withContext(Dispatchers.IO) {
-                    DiagramJson.diagramToJson(
-                        Diagram(
-                            id = editorState.activeFileId ?: "current",
-                            name = editorState.activeFileName ?: "",
-                            nodes = editorState.nodes,
-                            edges = editorState.edges,
-                            viewport = editorState.viewport,
-                        ),
-                    ).toString()
+                when (val result = controller.exportJson(context, uri)) {
+                    ExportResult.Success -> toast(S.exportedJson)
+                    ExportResult.Empty -> toast(S.exportEmpty)
+                    is ExportResult.Failure ->
+                        toast(S.exportWriteFailed(result.reason))
                 }
-                TextExportWriter.write(context, uri, json)
-                    .onSuccess { toast(context, S.exportedJson) }
-                    .onFailure { toast(context, S.exportWriteFailed(it.message ?: "")) }
             }
         }
-    }
-
-    fun toast(message: String) {
-        Toast.makeText(context, message, Toast.LENGTH_SHORT).show()
     }
 
     fun runPendingAction(action: PendingUnsavedAction?) {
@@ -308,10 +263,13 @@ private fun NodeFlowApp(
         }
     }
 
-    // 新草稿首次保存：引导输入文件名
+    // 新草稿首次保存：引导输入文件名（默认名按已保存数量一次性计算，避免重组期重复 IO）
     if (showSaveNameDialog) {
+        val defaultName = remember(showSaveNameDialog) {
+            "流程图 ${repository.list().size + 1}"
+        }
         SaveNameDialog(
-            defaultName = "流程图 ${repository.list().size + 1}",
+            defaultName = defaultName,
             onConfirm = { name ->
                 showSaveNameDialog = false
                 scope.launch {
@@ -389,17 +347,18 @@ private fun NodeFlowApp(
     pendingAction?.let { action ->
         UnsavedChangesDialog(
             onSave = {
+                val current = action
                 pendingAction = null
                 if (controller.isFirstSave) {
                     // 先命名保存，成功后继续原动作
-                    pendingAction = action
+                    pendingAction = current
                     showSaveNameDialog = true
                 } else {
                     scope.launch {
                         val ok = controller.saveExisting()
                         if (ok) {
                             toast(S.savedPlain)
-                            runPendingAction(action)
+                            runPendingAction(current)
                         } else {
                             toast(S.saveFailed)
                         }
@@ -415,8 +374,4 @@ private fun NodeFlowApp(
             },
         )
     }
-}
-
-private fun toast(context: android.content.Context, message: String) {
-    Toast.makeText(context, message, Toast.LENGTH_SHORT).show()
 }

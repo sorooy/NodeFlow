@@ -13,14 +13,11 @@ import com.nodeflow.app.model.ViewportState
 import com.nodeflow.app.util.CoordinateTransformer
 import java.util.UUID
 
-/** 单条历史记录：内容层快照（视口为视图状态，不参与历史，架构 §6） */
+/** 历史记录/已保存基线共用的内容快照（视口为视图状态，不参与历史，架构 §6） */
 data class HistoryEntry(val nodes: List<FlowNode>, val edges: List<FlowEdge>)
 
 /** 连线标签弹窗请求：已选定起点与终点，等待用户输入标签（可空） */
 data class EdgeLabelRequest(val sourceId: String, val targetId: String)
-
-/** 已保存基线快照：isDirty 的派生参照（当前内容 != 基线 → 未保存） */
-private data class ContentSnapshot(val nodes: List<FlowNode>, val edges: List<FlowEdge>)
 
 /**
  * 编辑器单一状态源（架构 §6）：视口、图内容、历史栈、待保存状态与交互模式。
@@ -64,8 +61,8 @@ class EditorState {
         val newScale = (old.scale * zoomFactor).coerceIn(MIN_SCALE, MAX_SCALE)
         val movedOffsetX = old.offsetX + pan.x
         val movedOffsetY = old.offsetY + pan.y
-        val anchorWorldX = (anchor.x - movedOffsetX) / (old.scale * density)
-        val anchorWorldY = (anchor.y - movedOffsetY) / (old.scale * density)
+        val anchorWorldX = CoordinateTransformer.screenToWorld(anchor.x, old.scale, movedOffsetX, density)
+        val anchorWorldY = CoordinateTransformer.screenToWorld(anchor.y, old.scale, movedOffsetY, density)
         viewport = ViewportState(
             offsetX = anchor.x - anchorWorldX * newScale * density,
             offsetY = anchor.y - anchorWorldY * newScale * density,
@@ -156,7 +153,8 @@ class EditorState {
         edgeLabelRequest = null
         undoStack = emptyList()
         redoStack = emptyList()
-        savedContent = ContentSnapshot(diagram.nodes, diagram.edges)
+        pendingDragEntry = null
+        savedContent = HistoryEntry(diagram.nodes, diagram.edges)
     }
 
     // ---- 图内容 ----
@@ -179,7 +177,7 @@ class EditorState {
     val canRedo: Boolean get() = redoStack.isNotEmpty()
 
     /** 已保存基线（markSaved / 加载 / 新草稿时更新） */
-    private var savedContent by mutableStateOf(ContentSnapshot(emptyList(), emptyList()))
+    private var savedContent by mutableStateOf(HistoryEntry(emptyList(), emptyList()))
 
     /** 派生待保存状态：内容与基线不一致即显示“待保存点”（PRD §3） */
     val isDirty: Boolean
@@ -211,10 +209,15 @@ class EditorState {
         validateSelectionAfterHistory()
     }
 
-    /** 历史跳转后校验选中态，避免指向不存在的节点/连线端点 */
+    /** 历史跳转后校验选中态与弹窗目标，避免指向不存在的节点/连线端点 */
     private fun validateSelectionAfterHistory() {
         if (selectedNodeId != null && nodes.none { it.id == selectedNodeId }) selectedNodeId = null
         if (pendingEdgeSourceId != null && nodes.none { it.id == pendingEdgeSourceId }) pendingEdgeSourceId = null
+        if (nodeEditTargetId != null && nodes.none { it.id == nodeEditTargetId }) nodeEditTargetId = null
+        val request = edgeLabelRequest
+        if (request != null && nodes.none { it.id == request.sourceId || it.id == request.targetId }) {
+            edgeLabelRequest = null
+        }
     }
 
     // ---- 拖拽合并：拖拽开始暂存快照，抬起且位移时一次性入栈 ----
@@ -254,7 +257,7 @@ class EditorState {
     fun markSaved(fileId: String, fileName: String) {
         activeFileId = fileId
         activeFileName = fileName
-        savedContent = ContentSnapshot(nodes, edges)
+        savedContent = HistoryEntry(nodes, edges)
     }
 
     /** 清空画布成为新草稿（清除入口），文件绑定解除，历史栈重置 */
@@ -270,7 +273,8 @@ class EditorState {
         edgeLabelRequest = null
         undoStack = emptyList()
         redoStack = emptyList()
-        savedContent = ContentSnapshot(emptyList(), emptyList())
+        pendingDragEntry = null
+        savedContent = HistoryEntry(emptyList(), emptyList())
     }
 
     /** 从已保存图档恢复编辑状态并绑定文件（文件列表「打开」，PRD §4） */
@@ -286,7 +290,8 @@ class EditorState {
         edgeLabelRequest = null
         undoStack = emptyList()
         redoStack = emptyList()
-        savedContent = ContentSnapshot(diagram.nodes, diagram.edges)
+        pendingDragEntry = null
+        savedContent = HistoryEntry(diagram.nodes, diagram.edges)
     }
 
     /** 解除文件绑定（画布内容保留；文件被删除后再次保存将走新文件流程） */
@@ -318,8 +323,8 @@ class EditorState {
 
     /** 拖拽移动：屏幕像素增量换算为世界 dp 增量（不入历史，入栈见 commitNodeDrag） */
     fun moveNodeBy(id: String, deltaPx: Offset) {
-        val dx = deltaPx.x / (viewport.scale * density)
-        val dy = deltaPx.y / (viewport.scale * density)
+        val dx = CoordinateTransformer.screenSizeToWorld(deltaPx.x, viewport.scale, density)
+        val dy = CoordinateTransformer.screenSizeToWorld(deltaPx.y, viewport.scale, density)
         nodes = nodes.map { node ->
             if (node.id == id) node.copy(x = node.x + dx, y = node.y + dy) else node
         }

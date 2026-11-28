@@ -20,4 +20,8 @@ object CoordinateTransformer {
     /** 世界长度（dp）→ 屏幕长度（px），与偏移无关 */
     fun worldSizeToScreen(worldDp: Float, scale: Float, density: Float): Float =
         worldDp * scale * density
+
+    /** 屏幕长度（px）→ 世界长度（dp），与偏移无关（worldSizeToScreen 的逆） */
+    fun screenSizeToWorld(screenPx: Float, scale: Float, density: Float): Float =
+        screenPx / (scale * density)
 }

@@ -22,7 +22,6 @@ import androidx.compose.ui.graphics.PointMode
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.dp
 import com.nodeflow.app.state.EditorState
 import com.nodeflow.app.ui.theme.NodeFlowThemeDefaults
@@ -157,7 +156,7 @@ fun FlowCanvas(
                     node = node,
                     viewport = vp,
                     density = density,
-                    style = NodePalette.resolve(node, colors, primary),
+                    style = NodePalette.resolve(node, colors),
                     isSelected = node.id == state.selectedNodeId,
                     isConnectionSource = node.id == state.pendingEdgeSourceId,
                     selectionColor = primary,

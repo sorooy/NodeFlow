@@ -66,7 +66,7 @@ object DiagramExportRenderer {
                     node = node,
                     viewport = viewport,
                     density = 1f,
-                    style = NodePalette.resolve(node, colors, colors.nodeBorder),
+                    style = NodePalette.resolve(node, colors),
                     isSelected = false,
                     isConnectionSource = false,
                     selectionColor = colors.nodeBorder,

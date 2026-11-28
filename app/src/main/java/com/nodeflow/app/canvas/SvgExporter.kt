@@ -10,6 +10,7 @@ import com.nodeflow.app.model.NodeShape
 import com.nodeflow.app.model.ViewportState
 import com.nodeflow.app.ui.theme.NodeFlowColors
 import com.nodeflow.app.ui.theme.NodePalette
+import com.nodeflow.app.util.CoordinateTransformer
 import kotlin.math.min
 import kotlin.math.sqrt
 
@@ -51,8 +52,8 @@ object SvgExporter {
             scale = scale,
         )
 
-        fun sx(world: Float) = world * scale + viewport.offsetX
-        fun sy(world: Float) = world * scale + viewport.offsetY
+        fun sx(world: Float) = CoordinateTransformer.worldToScreen(world, scale, viewport.offsetX, 1f)
+        fun sy(world: Float) = CoordinateTransformer.worldToScreen(world, scale, viewport.offsetY, 1f)
         fun color(c: Color) = String.format("#%06X", 0xFFFFFF and c.toArgb())
 
         val sb = StringBuilder()
@@ -106,7 +107,7 @@ object SvgExporter {
 
         // 节点
         for (node in diagram.nodes) {
-            val style = NodePalette.resolve(node, colors, colors.nodeBorder)
+            val style = NodePalette.resolve(node, colors)
             val x = sx(node.x); val y = sy(node.y)
             val nw = node.width * scale; val nh = node.height * scale
             val strokeAttr = "fill=\"${color(style.fill)}\" stroke=\"${color(style.border)}\" stroke-width=\"1.5\""

@@ -41,7 +41,7 @@ object NodePalette {
         colors.nodeFillTokens[token] ?: colors.nodeFill
 
     /** 解析单个节点的完整样式颜色 */
-    fun resolve(node: FlowNode, colors: NodeFlowColors, primary: Color): NodeStyleColors =
+    fun resolve(node: FlowNode, colors: NodeFlowColors): NodeStyleColors =
         NodeStyleColors(
             fill = fillColor(node.fillColorToken, colors),
             border = borderColor(node.borderColorToken, colors),

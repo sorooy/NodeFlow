@@ -1,10 +1,17 @@
 package com.nodeflow.app.state
 
+import android.content.Context
+import android.net.Uri
+import android.util.Log
 import androidx.compose.ui.graphics.ImageBitmap
 import com.nodeflow.app.canvas.DiagramExportRenderer
+import com.nodeflow.app.canvas.SvgExporter
 import com.nodeflow.app.model.Diagram
 import com.nodeflow.app.model.SavedFileItem
+import com.nodeflow.app.storage.DiagramJson
 import com.nodeflow.app.storage.DiagramRepository
+import com.nodeflow.app.storage.PngExportWriter
+import com.nodeflow.app.storage.TextExportWriter
 import com.nodeflow.app.ui.theme.NodeFlowColors
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -12,6 +19,13 @@ import java.util.UUID
 
 /** 重命名结果：重名由存储层预检返回 DUPLICATE（PRD §4 空名/重名需提示） */
 enum class RenameResult { SUCCESS, DUPLICATE, FAILURE }
+
+/** 导出结果：EMPTY 表示画布无内容可导出（与写入失败区分提示，RULES §3.2） */
+sealed interface ExportResult {
+    data object Success : ExportResult
+    data object Empty : ExportResult
+    data class Failure(val reason: String) : ExportResult
+}
 
 /**
  * 编辑流程控制器：串联 EditorState 与 DiagramRepository（架构 §6 数据流向）。
@@ -126,10 +140,92 @@ class EditorController(
             marginWorldDp = THUMBNAIL_MARGIN_DP,
         ) ?: return
         repository.saveThumbnail(diagram.id, bitmap)
+            .onFailure { Log.w(TAG, "saveThumbnail failed: ${it.message}") }
+    }
+
+    // ---- 导出 / 导入编排（V2：UI 只发起 SAF 并展示结果，渲染与写入在此封装）----
+
+    /** 当前画布内容的快照 Diagram（导出用；id/name 为占位元数据） */
+    private fun currentDiagramSnapshot(): Diagram = Diagram(
+        id = state.activeFileId ?: "current",
+        name = state.activeFileName ?: "",
+        nodes = state.nodes,
+        edges = state.edges,
+        viewport = state.viewport,
+    )
+
+    /** 导出当前画布 PNG（SAF Uri 由 UI 发起） */
+    suspend fun exportPng(context: Context, uri: Uri): ExportResult = withContext(Dispatchers.IO) {
+        val bitmap = DiagramExportRenderer.render(
+            diagram = currentDiagramSnapshot(),
+            colors = themeColors,
+            background = themeColors.canvasBackground,
+            maxLongestPx = EXPORT_MAX_PX,
+            marginWorldDp = EXPORT_MARGIN_DP,
+        ) ?: return@withContext ExportResult.Empty
+        PngExportWriter.write(context, uri, bitmap).fold(
+            onSuccess = { ExportResult.Success },
+            onFailure = { ExportResult.Failure(it.message ?: "write failed") },
+        )
+    }
+
+    /** 导出指定图档 PNG（文件列表入口，PRD §4）：读取图档后渲染写入 */
+    suspend fun exportPng(context: Context, uri: Uri, diagramId: String): ExportResult =
+        withContext(Dispatchers.IO) {
+            val diagram = repository.load(diagramId)
+                ?: return@withContext ExportResult.Failure("diagram missing")
+            val bitmap = DiagramExportRenderer.render(
+                diagram = diagram,
+                colors = themeColors,
+                background = themeColors.canvasBackground,
+                maxLongestPx = EXPORT_MAX_PX,
+                marginWorldDp = EXPORT_MARGIN_DP,
+            ) ?: return@withContext ExportResult.Empty
+            PngExportWriter.write(context, uri, bitmap).fold(
+                onSuccess = { ExportResult.Success },
+                onFailure = { ExportResult.Failure(it.message ?: "write failed") },
+            )
+        }
+
+    /** 导出当前画布 SVG */
+    suspend fun exportSvg(context: Context, uri: Uri): ExportResult = withContext(Dispatchers.IO) {
+        val svg = SvgExporter.export(
+            diagram = currentDiagramSnapshot(),
+            colors = themeColors,
+            background = themeColors.canvasBackground,
+            maxLongestPx = EXPORT_MAX_PX,
+            marginWorldDp = EXPORT_MARGIN_DP,
+        ) ?: return@withContext ExportResult.Empty
+        TextExportWriter.write(context, uri, svg).fold(
+            onSuccess = { ExportResult.Success },
+            onFailure = { ExportResult.Failure(it.message ?: "write failed") },
+        )
+    }
+
+    /** 导出当前画布 JSON 源文件 */
+    suspend fun exportJson(context: Context, uri: Uri): ExportResult = withContext(Dispatchers.IO) {
+        val json = DiagramJson.diagramToJson(currentDiagramSnapshot()).toString()
+        TextExportWriter.write(context, uri, json).fold(
+            onSuccess = { ExportResult.Success },
+            onFailure = { ExportResult.Failure(it.message ?: "write failed") },
+        )
+    }
+
+    /** 导入 JSON 图档：解析并作为未绑定草稿载入画布；解析失败返回 false（RULES §3.2 明确提示） */
+    suspend fun importJson(context: Context, uri: Uri): Boolean = withContext(Dispatchers.IO) {
+        val text = context.contentResolver.openInputStream(uri)?.use {
+            it.readBytes().toString(Charsets.UTF_8)
+        }
+        val diagram = text?.let { DiagramJson.parseDiagram(it) } ?: return@withContext false
+        state.restoreUnbound(diagram)
+        true
     }
 
     companion object {
         const val THUMBNAIL_MAX_PX = 512
         const val THUMBNAIL_MARGIN_DP = 24f
+        const val EXPORT_MAX_PX = 2048
+        const val EXPORT_MARGIN_DP = 48f
+        private const val TAG = "NodeFlowThumbnail"
     }
 }
