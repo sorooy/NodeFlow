@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -42,6 +43,7 @@ import androidx.compose.ui.unit.sp
 import com.nodeflow.app.R
 import com.nodeflow.app.ui.S
 import com.nodeflow.app.ui.theme.NodeFlowThemeDefaults
+import com.nodeflow.app.ui.theme.ThemeMode
 
 /**
  * 顶栏操作胶囊按钮（设计稿 NodeFlow.ai 规格）：白底圆角胶囊，图标在上、两字标签在下。
@@ -143,7 +145,8 @@ fun TopToolBar(
     canUndo: Boolean,
     canRedo: Boolean,
     isConnectionMode: Boolean,
-    isDarkTheme: Boolean,
+    themeMode: ThemeMode,
+    resolvedDark: Boolean,
     onUndo: () -> Unit,
     onRedo: () -> Unit,
     onAddNode: () -> Unit,
@@ -156,7 +159,7 @@ fun TopToolBar(
     onNew: () -> Unit,
     onSave: () -> Unit,
     onExport: () -> Unit,
-    onToggleTheme: () -> Unit,
+    onSelectTheme: (ThemeMode) -> Unit,
     onToggleLanguage: () -> Unit,
 ) {
     // targetSdk 36 强制 edge-to-edge：顶栏必须避让状态栏，否则点击会被系统栏拦截
@@ -201,16 +204,45 @@ fun TopToolBar(
                     onSettings = onSettings,
                 )
                 TextButton(onClick = onToggleLanguage) { Text(S.langButton) }
-                // 主题切换：日/月图标随当前主题互换（浅色显示月→切深色，深色显示日→切浅色），
-                // 图标为单色矢量资源，tint 走 primary 保证深浅主题对比度
-                IconButton(onClick = onToggleTheme) {
-                    Icon(
-                        painter = painterResource(
-                            if (isDarkTheme) R.drawable.ic_nf_sun else R.drawable.ic_nf_moon,
-                        ),
-                        contentDescription = if (isDarkTheme) S.themeLight else S.themeDark,
-                        tint = MaterialTheme.colorScheme.primary,
-                    )
+                // 四档主题菜单：日/月图标随解析后深浅显示，下拉选择 系统/亮色/暗色/紫色
+                Box {
+                    var themeMenuOpen by remember { mutableStateOf(false) }
+                    IconButton(onClick = { themeMenuOpen = true }) {
+                        Icon(
+                            painter = painterResource(
+                                if (resolvedDark) R.drawable.ic_nf_sun else R.drawable.ic_nf_moon,
+                            ),
+                            contentDescription = S.settingsTheme,
+                            tint = MaterialTheme.colorScheme.primary,
+                        )
+                    }
+                    DropdownMenu(expanded = themeMenuOpen, onDismissRequest = { themeMenuOpen = false }) {
+                        listOf(
+                            ThemeMode.SYSTEM to S.themeSystem,
+                            ThemeMode.LIGHT to S.themeLightMode,
+                            ThemeMode.DARK to S.themeDarkMode,
+                            ThemeMode.PURPLE to S.themePurple,
+                        ).forEach { (mode, label) ->
+                            DropdownMenuItem(
+                                text = { Text(label) },
+                                onClick = {
+                                    themeMenuOpen = false
+                                    onSelectTheme(mode)
+                                },
+                                trailingIcon = if (mode == themeMode) {
+                                    {
+                                        Icon(
+                                            imageVector = Icons.Filled.Check,
+                                            contentDescription = null,
+                                            tint = MaterialTheme.colorScheme.primary,
+                                        )
+                                    }
+                                } else {
+                                    null
+                                },
+                            )
+                        }
+                    }
                 }
             }
 

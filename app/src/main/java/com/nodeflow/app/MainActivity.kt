@@ -1,6 +1,7 @@
 package com.nodeflow.app
 
 import android.app.Activity
+import android.content.res.Configuration
 import android.os.Bundle
 import android.widget.Toast
 import androidx.activity.ComponentActivity
@@ -20,6 +21,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.core.view.WindowCompat
@@ -49,6 +51,8 @@ import com.nodeflow.app.ui.screens.EditorScreen
 import com.nodeflow.app.ui.screens.SavedListScreen
 import com.nodeflow.app.ui.theme.NodeFlowTheme
 import com.nodeflow.app.ui.theme.NodeFlowThemeDefaults
+import com.nodeflow.app.ui.theme.ThemeMode
+import com.nodeflow.app.ui.theme.resolveDark
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withContext
@@ -70,11 +74,17 @@ class MainActivity : ComponentActivity() {
         AppLang.init(this)
         AppTheme.init(this)
         setContent {
-            NodeFlowTheme(darkTheme = AppTheme.isDark) {
+            // 系统深浅经 LocalConfiguration 观察：SYSTEM 模式下切换系统主题即时重组；
+            // uiMode 已加入 configChanges，Activity 不重建、画布不丢失
+            val configuration = LocalConfiguration.current
+            val systemDark = (configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) ==
+                Configuration.UI_MODE_NIGHT_YES
+            NodeFlowTheme(themeMode = AppTheme.mode, systemDark = systemDark) {
                 NodeFlowApp(
                     editorState = editorState,
-                    isDarkTheme = AppTheme.isDark,
-                    onToggleTheme = { AppTheme.toggle(applicationContext) },
+                    themeMode = AppTheme.mode,
+                    resolvedDark = AppTheme.mode.resolveDark(systemDark),
+                    onSelectTheme = { AppTheme.set(applicationContext, it) },
                     selectedTab = selectedTab,
                     onTabSelected = { selectedTab = it },
                 )
@@ -86,8 +96,9 @@ class MainActivity : ComponentActivity() {
 @Composable
 private fun NodeFlowApp(
     editorState: EditorState,
-    isDarkTheme: Boolean,
-    onToggleTheme: () -> Unit,
+    themeMode: ThemeMode,
+    resolvedDark: Boolean,
+    onSelectTheme: (ThemeMode) -> Unit,
     selectedTab: BottomTab,
     onTabSelected: (BottomTab) -> Unit,
 ) {
@@ -185,12 +196,12 @@ private fun NodeFlowApp(
         }
     }
 
-    // 状态栏图标深浅色随主题同步：浅色主题用深色图标，深色主题用浅色图标（保证对比度）
+    // 状态栏图标深浅色随解析后的主题同步：亮底（亮色/沉浸紫）用深色图标，暗色用浅色图标
     if (!view.isInEditMode) {
         SideEffect {
             val window = (view.context as Activity).window
             WindowCompat.getInsetsController(window, view)
-                .isAppearanceLightStatusBars = !isDarkTheme
+                .isAppearanceLightStatusBars = !resolvedDark
         }
     }
 
@@ -207,7 +218,8 @@ private fun NodeFlowApp(
                 canUndo = editorState.canUndo,
                 canRedo = editorState.canRedo,
                 isConnectionMode = editorState.connectionMode,
-                isDarkTheme = isDarkTheme,
+                themeMode = themeMode,
+                resolvedDark = resolvedDark,
                 onUndo = { editorState.undo() },
                 onRedo = { editorState.redo() },
                 onAddNode = { editorState.addNodeAtViewportCenter() },
@@ -249,7 +261,7 @@ private fun NodeFlowApp(
                     }
                 },
                 onExport = { showExportDialog = true },
-                onToggleTheme = onToggleTheme,
+                onSelectTheme = onSelectTheme,
                 onToggleLanguage = { AppLang.toggle(context) },
             )
         },
@@ -321,6 +333,8 @@ private fun NodeFlowApp(
                 AppLang.set(context, lang)
                 toast(S.langSwitched(lang))
             },
+            currentTheme = themeMode,
+            onSelectTheme = onSelectTheme,
             onCancel = { showSettingsDialog = false },
         )
     }

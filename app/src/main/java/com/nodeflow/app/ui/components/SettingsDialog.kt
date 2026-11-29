@@ -18,6 +18,7 @@ import androidx.compose.ui.unit.dp
 import com.nodeflow.app.ui.AppLang
 import com.nodeflow.app.ui.AppLang.Lang
 import com.nodeflow.app.ui.S
+import com.nodeflow.app.ui.theme.ThemeMode
 
 /**
  * 偏好设置与使用说明弹窗（承接原「更多」页职责，V2）：
@@ -28,6 +29,8 @@ import com.nodeflow.app.ui.S
 fun SettingsDialog(
     currentLang: Lang,
     onSelectLanguage: (Lang) -> Unit,
+    currentTheme: ThemeMode,
+    onSelectTheme: (ThemeMode) -> Unit,
     onCancel: () -> Unit,
 ) {
     AlertDialog(
@@ -68,6 +71,40 @@ fun SettingsDialog(
                             .weight(1f)
                             .clickable { onSelectLanguage(Lang.EN) },
                     )
+                }
+                Spacer(Modifier.height(16.dp))
+                Text(
+                    text = S.settingsTheme,
+                    style = MaterialTheme.typography.labelLarge,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                Spacer(Modifier.height(8.dp))
+                // 四档主题：跟随系统 / 亮色 / 暗色 / 紫色（与顶栏菜单双向同步）
+                val themeOptions = listOf(
+                    ThemeMode.SYSTEM to S.themeSystem,
+                    ThemeMode.LIGHT to S.themeLightMode,
+                    ThemeMode.DARK to S.themeDarkMode,
+                    ThemeMode.PURPLE to S.themePurple,
+                )
+                themeOptions.chunked(2).forEach { row ->
+                    Row(modifier = Modifier.fillMaxWidth()) {
+                        row.forEach { (mode, label) ->
+                            val selected = currentTheme == mode
+                            Text(
+                                text = label,
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = if (selected) {
+                                    MaterialTheme.colorScheme.primary
+                                } else {
+                                    MaterialTheme.colorScheme.onSurface
+                                },
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .padding(vertical = 6.dp)
+                                    .clickable { onSelectTheme(mode) },
+                            )
+                        }
+                    }
                 }
                 Spacer(Modifier.height(16.dp))
                 Text(

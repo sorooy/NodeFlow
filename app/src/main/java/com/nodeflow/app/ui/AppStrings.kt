@@ -62,8 +62,13 @@ object S {
     val new get() = pick("新建", "New")
     val clear get() = pick("清除", "Clear")
     val export get() = pick("导出", "Export")
-    val themeDark get() = pick("深色", "Dark")
-    val themeLight get() = pick("浅色", "Light")
+
+    // 四档主题（阶段四）
+    val settingsTheme get() = pick("主题", "Theme")
+    val themeSystem get() = pick("跟随系统", "System")
+    val themeLightMode get() = pick("亮色", "Light")
+    val themeDarkMode get() = pick("暗色", "Dark")
+    val themePurple get() = pick("紫色", "Purple")
     val langButton get() = pick("EN", "中文")
 
     // 属性面板

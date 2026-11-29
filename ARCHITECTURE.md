@@ -29,6 +29,7 @@ app/src/main/java/com/nodeflow/app/
 - **阶段三紫色换肤（浅紫/深紫双套）：** 色值锚定设计稿与 Material3 紫色基线——浅色顶栏/导航 `#F3EDF7`、胶囊/缩放条 `#E8DEF8`、画布纯白；深色底 `#1D1B20`、面 `#2B2635`、主色 `#D0BCFF`，点阵提亮至 `#4A4458`、节点文字/描边提对比（`#EADDFF`）。`NodeFlowColors` 扩展 6 个界面语义键：`topBar`（顶栏）、`navBarBg`/`navIndicator`（底部导航底与选中胶囊）、`zoomPill`（缩放胶囊）、`panelBg`（属性面板）、`smartGuide`（拖拽辅助对齐线）；节点样式 Token（填充/边框/文字三组映射）仅调整深色默认值，其余保持内容色稳定。缩略图与 PNG/SVG 导出经 `themeColors` 渲染，深浅主题所见即所得。
 - **矢量图标资产（阶段三）：** `res/drawable/ic_nf_*.xml` 共 16 个 VectorDrawable，供 Compose `painterResource` + 主题 tint 着色：主题切换 `ic_nf_sun/moon`、语言 `ic_nf_language`、保存 `ic_nf_save`、底部导航 `ic_nf_editor/ic_nf_saved`（替代易歧义的内置 Home/对勾图标）、面板 `ic_nf_edit_text/ic_nf_delete` 与形状预览 `ic_nf_shape_rect/rounded/diamond/pill`（随 `cycleNodeShape` 动态切换）、列表菜单 `ic_nf_rename/ic_nf_export/ic_nf_import`、新建 `ic_nf_new`（阶段四新增：设计 SVG → VectorDrawable 转换，保留 1024 视口 + group 1.2 缩放视觉对齐，填充式线稿非零环绕镂空）。设计源稿与手写 SVG 见 `design/icon.svg`、`design/icon-glyph.svg`。
 - **设计稿精准对齐（阶段三收尾，源稿 `NodeFlow.ai`）：** 顶栏操作栏重建为「图标+文字」白色胶囊按钮（`opPillBg` 语义键：浅 `#FFFFFF` / 深 `#49454F`，图标 18dp 上、10sp 标签下、圆角 12dp），9 个按钮各占 `weight(1f)` 等宽单元格均匀铺满整行、顺序 `撤销 重做 │ 连接 添加 适应 清除 新建 保存 导出`（重做后 1dp 竖线分组，`outlineVariant` 着色；「新建」位于「保存」左侧，文件操作成组）；连接激活态用主色、禁用态（撤销/重做栈空、无待保存点）降为次级色；缩放胶囊圆角改 10dp（对齐设计稿 31% 比例）；底部导航「编辑器」换 `ic_nf_home` 房子图标（对勾图标按需求弃用）。任意宽度下整行均匀分布、行永不溢出（极端字体缩放下标签省略号兜底）；顶栏 EN/主题入口按产品要求保留（设计稿未画）。
+- **四档主题（阶段四）：** `ThemeMode` 枚举（SYSTEM 跟随系统 / LIGHT 亮色浅紫 / DARK 暗色深紫 / PURPLE 沉浸紫）——沉浸紫为亮底高饱和紫罗兰界面（顶栏/导航 `#E9DDFA`、选中胶囊 `#D2BEF7`、缩放胶囊 `#D9C8F8`、面板 `#F1EBFF`、主色 `#7C3AED`、画布纯白），`NodeFlowColors` 第三套构造（`purpleNodeFlowColors`）+ `PurpleColorScheme`；切换入口：顶栏主题图标下拉菜单（四项带勾选态）+ ⋮ 偏好设置「主题」2×2 单选区，双入口共用 `AppTheme.set` 持久化（旧布尔偏好自动迁移）；状态栏图标随解析后深浅同步（`resolveDark`），导出/缩略图颜色取解析后主题。
 
 ## 4. 版本基线
 | 项 | 值 | 备注 |
@@ -80,7 +81,7 @@ data class SavedFileItem(id, name, createdAt, updatedAt)                        
 
 ## 6. 状态流向与渲染管线
 - **单一状态源：** `state/EditorState` 持有 `nodes / edges / viewport / isDirty / activeFileId / activeFileName`（Compose State），撤销/重做历史栈亦挂于此。
-- **配置变更与主题持久化：** `MainActivity` 在 Manifest 声明 `configChanges`（orientation/screenSize/screenLayout/smallestScreenSize/keyboardHidden），旋转等配置变更不重建 Activity，画布内容/撤销历史/页签/视口天然保留（旋转后节点仍在原世界坐标，必要时「适应」回中）；深浅主题经 `ui/AppTheme`（SharedPreferences `nodeflow_settings`，与 `AppLang` 同文件）持久化，进程被杀后主题不重置；未保存画布内容在进程死亡时按 PRD 显式保存模型清空。
+- **配置变更与主题持久化：** `MainActivity` 在 Manifest 声明 `configChanges`（orientation/screenSize/screenLayout/smallestScreenSize/keyboardHidden/**uiMode**），旋转/分屏/系统深浅切换均不重建 Activity，画布内容/撤销历史/页签/视口天然保留（旋转后节点仍在原世界坐标，必要时「适应」回中）；主题偏好经 `ui/AppTheme`（SharedPreferences `nodeflow_settings`，与 `AppLang` 同文件）持久化——四档 `ThemeMode`（SYSTEM/LIGHT/DARK/PURPLE），系统深浅经 `LocalConfiguration` 观察并在 SYSTEM 模式即时跟随重组，启动时自动迁移旧版布尔键 `is_dark_theme`；进程被杀后主题不重置；未保存画布内容在进程死亡时按 PRD 显式保存模型清空。
 - **撤销/重做（快照式）：** 任何可逆修改（节点增删、拖拽结束位移、文本修改、连线增删、样式/形状变更）在变更前将内容快照入 undo 栈并清空 redo 栈；节点连续拖拽过程不入栈，仅在手指抬起且位置变化时记录一次；栈上限 100 条。`isDirty` 为派生值：当前内容与已保存基线快照（`markSaved` 时记录）不一致即为未保存——撤销回退到已保存状态时待保存点自动熄灭。
 - **节点属性面板：** 选中节点时底部浮出（AnimatedVisibility）：填充/边框/文字三行 Token 色板（行距 14dp、色块 32dp、选中色块双层高亮环、横向滑动兜底），细分隔线之下为快捷操作行——左侧「编辑文本 / 切换形状」胶囊次级按钮、右侧独立「删除」；颜色变更经 `NodePalette` 按 Token 解析。
 - **整理与模板（⋮ 入口）：** `canvas/LayoutManager`（分层自动排版）与 `model/DiagramTemplates`（预设模板）经顶栏 `⋮` 更多菜单暴露入口（模板新建走未保存确认闭环）。

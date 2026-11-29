@@ -132,6 +132,58 @@ private val DarkColorScheme = darkColorScheme(
     outlineVariant = DarkOutlineVariant,
 )
 
+/** 沉浸紫（亮底高饱和紫罗兰界面）：白色画布 + 浓郁紫顶栏/导航/面板 */
+private val PurpleColorScheme = lightColorScheme(
+    primary = PurplePrimary,
+    onPrimary = Color.White,
+    primaryContainer = PurplePrimaryContainer,
+    onPrimaryContainer = PurpleOnPrimaryContainer,
+    secondaryContainer = PurpleNavIndicator,
+    onSecondaryContainer = PurpleOnPrimaryContainer,
+    background = PurpleBackground,
+    onBackground = LightOnBackground,
+    surface = Color.White,
+    onSurface = LightOnSurface,
+    surfaceVariant = PurpleSurfaceVariant,
+    onSurfaceVariant = PurpleOnSurfaceVariant,
+    outline = PurpleOutline,
+    outlineVariant = PurpleOutlineVariant,
+)
+
+/** 四档主题（阶段四）：跟随系统 / 亮色（浅紫） / 暗色（深紫） / 紫色（沉浸紫） */
+enum class ThemeMode { SYSTEM, LIGHT, DARK, PURPLE }
+
+/** 解析实际深浅：SYSTEM 跟随系统；PURPLE 为亮底主题（状态栏用深色图标） */
+fun ThemeMode.resolveDark(systemDark: Boolean): Boolean = when (this) {
+    ThemeMode.SYSTEM -> systemDark
+    ThemeMode.LIGHT -> false
+    ThemeMode.DARK -> true
+    ThemeMode.PURPLE -> false
+}
+
+private fun purpleNodeFlowColors() = NodeFlowColors(
+    canvasBackground = Color.White,
+    canvasDot = PurpleCanvasDot,
+    nodeFill = Color.White,
+    nodeBorder = PurpleNodeBorder,
+    nodeText = LightNodeText,
+    edge = PurpleEdge,
+    edgeLabelBackground = Color.White,
+    edgeLabelBorder = PurpleEdgeLabelBorder,
+    dirtyIndicator = DirtyIndicatorLight,
+    danger = DangerLight,
+    topBar = PurpleTopBar,
+    navBarBg = PurpleTopBar,
+    navIndicator = PurpleNavIndicator,
+    zoomPill = PurpleZoomPill,
+    panelBg = PurplePanelBg,
+    opPillBg = Color.White,
+    smartGuide = PurpleSmartGuide,
+    nodeBorderTokens = LightBorderTokens,
+    nodeTextTokens = LightTextTokens,
+    nodeFillTokens = LightFillTokens,
+)
+
 /** 便捷取色入口：NodeFlowThemeDefaults.colors.canvasDot */
 object NodeFlowThemeDefaults {
     val colors: NodeFlowColors
@@ -140,12 +192,20 @@ object NodeFlowThemeDefaults {
 
 @Composable
 fun NodeFlowTheme(
-    darkTheme: Boolean,
+    themeMode: ThemeMode,
+    systemDark: Boolean = false,
     content: @Composable () -> Unit,
 ) {
-    val colorScheme = if (darkTheme) DarkColorScheme else LightColorScheme
+    val dark = themeMode.resolveDark(systemDark)
+    val colorScheme = when (themeMode) {
+        ThemeMode.PURPLE -> PurpleColorScheme
+        else -> if (dark) DarkColorScheme else LightColorScheme
+    }
     CompositionLocalProvider(
-        LocalNodeFlowColors provides if (darkTheme) darkNodeFlowColors() else lightNodeFlowColors(),
+        LocalNodeFlowColors provides when (themeMode) {
+            ThemeMode.PURPLE -> purpleNodeFlowColors()
+            else -> if (dark) darkNodeFlowColors() else lightNodeFlowColors()
+        },
     ) {
         MaterialTheme(
             colorScheme = colorScheme,
