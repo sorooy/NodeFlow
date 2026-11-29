@@ -643,6 +643,10 @@ class EditorState {
         node.copy(textAlignment = next)
     }
 
+    /** 直接设置文本对齐（面板双选项按钮）；无实际变化不入栈 */
+    fun setTextAlignment(id: String, alignment: TextAlignment) =
+        applyNodeEdit(id) { it.copy(textAlignment = alignment) }
+
     /** 样式/形状变更：无实际变化不入栈；有变化先记录历史 */
     private fun applyNodeEdit(id: String, transform: (FlowNode) -> FlowNode) {
         val node = nodes.firstOrNull { it.id == id } ?: return

@@ -97,7 +97,7 @@ fun NodePropertyPanel(
                 onHeight = { state.setNodeSize(node.id, node.width, it) },
             )
 
-            // 文本对齐（阶段四）：居中 ⇄ 左上 双态切换（入历史栈、联动待保存点）
+            // 文本对齐（阶段四）：居中 / 左上 双选项直接选择（选中态 primaryContainer，入历史栈）
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
@@ -108,17 +108,17 @@ fun NodePropertyPanel(
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.width(48.dp),
                 )
-                OutlinedButton(
-                    onClick = { state.cycleTextAlignment(node.id) },
-                    shape = RoundedCornerShape(18.dp),
-                    modifier = Modifier.height(34.dp),
-                ) {
-                    Text(
-                        text = if (node.textAlignment == TextAlignment.CENTER) S.alignCenter else S.alignTopLeft,
-                        style = MaterialTheme.typography.labelMedium,
-                        maxLines = 1,
-                    )
-                }
+                AlignChip(
+                    label = S.alignCenter,
+                    selected = node.textAlignment == TextAlignment.CENTER,
+                    onClick = { state.setTextAlignment(node.id, TextAlignment.CENTER) },
+                )
+                Spacer(Modifier.width(8.dp))
+                AlignChip(
+                    label = S.alignTopLeft,
+                    selected = node.textAlignment == TextAlignment.TOP_LEFT,
+                    onClick = { state.setTextAlignment(node.id, TextAlignment.TOP_LEFT) },
+                )
             }
 
             HorizontalDivider(
@@ -304,8 +304,7 @@ private fun TokenRow(
     }
 }
 
-/** 形状 → 预览图标资源（面板形状按钮随 cycleNodeShape 动态切换） */
-private fun shapeIconRes(shape: NodeShape) = when (shape) {
+/** 形状 → 预览图标资源（面板形状按钮随 cycleNodeShape 动态切换） */private fun shapeIconRes(shape: NodeShape) = when (shape) {
     NodeShape.ROUNDED_RECTANGLE -> R.drawable.ic_nf_shape_rounded
     NodeShape.RECTANGLE -> R.drawable.ic_nf_shape_rect
     NodeShape.DIAMOND -> R.drawable.ic_nf_shape_diamond
@@ -317,4 +316,40 @@ private fun shapeLabel(shape: NodeShape): String = when (shape) {
     NodeShape.RECTANGLE -> S.shapeRect()
     NodeShape.DIAMOND -> S.shapeDiamond()
     NodeShape.PILL -> S.shapePill()
+}
+
+/** 对齐选项胶囊（居中 / 左上 并排直接选择；选中态 primaryContainer，主题 Token 全适配） */
+@Composable
+private fun AlignChip(
+    label: String,
+    selected: Boolean,
+    onClick: () -> Unit,
+) {
+    Box(
+        modifier = Modifier
+            .height(34.dp)
+            .clip(RoundedCornerShape(17.dp))
+            .background(
+                if (selected) {
+                    // 选中用主色实底（紫色主题下 primaryContainer 与 surfaceVariant 过近，难以分辨）
+                    MaterialTheme.colorScheme.primary
+                } else {
+                    MaterialTheme.colorScheme.surfaceVariant
+                },
+            )
+            .clickable { onClick() }
+            .padding(horizontal = 16.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelMedium,
+            color = if (selected) {
+                MaterialTheme.colorScheme.onPrimary
+            } else {
+                MaterialTheme.colorScheme.onSurfaceVariant
+            },
+            maxLines = 1,
+        )
+    }
 }

@@ -159,12 +159,12 @@ object S {
         "· 离线应用：图表保存在应用私有目录，无需网络与登录\n" +
             "· 标题旁橙点 = 未保存修改，点击即可保存\n" +
             "· 「连接」模式：点起点再点终点建立连线\n" +
-            "· 选中节点底部浮出面板：改色/改形状/调尺寸/删除\n" +
+            "· 选中节点底部浮出面板：改色/改形状/调尺寸/对齐/删除\n" +
             "· 撤销/重做支持全部操作（含拖拽与样式）",
         "· Offline: diagrams are stored in the app's private directory\n" +
             "· Orange dot next to the title = unsaved changes; tap to save\n" +
             "· Connect mode: tap source then target to link nodes\n" +
-            "· Select a node for the bottom panel: colors/shape/size/delete\n" +
+            "· Select a node for the bottom panel: colors/shape/size/align/delete\n" +
             "· Undo/Redo covers every operation (including drags and styles)",
     )
     val exportTitle get() = pick("导出 / 导入", "Export / Import")
