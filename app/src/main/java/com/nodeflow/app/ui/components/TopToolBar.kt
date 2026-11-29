@@ -100,12 +100,13 @@ private fun RowScope.OpPillButton(
 }
 
 /**
- * 顶栏「更多」溢出菜单（⋮）：承载低频操作——整理（自动排版）、载入模板、偏好设置与说明。
+ * 顶栏「更多」溢出菜单（⋮）：承载低频操作——整理（自动排版）、载入模板、导出、偏好设置与说明。
  */
 @Composable
 private fun MoreMenu(
     onArrange: () -> Unit,
     onTemplates: () -> Unit,
+    onExport: () -> Unit,
     onSettings: () -> Unit,
 ) {
     var menuOpen by remember { mutableStateOf(false) }
@@ -121,6 +122,11 @@ private fun MoreMenu(
             DropdownMenuItem(
                 text = { Text(S.template) },
                 onClick = { menuOpen = false; onTemplates() },
+            )
+            // 导出：自第二行操作栏收拢至此（PNG / SVG / JSON 流程与主题背景适配保持不变）
+            DropdownMenuItem(
+                text = { Text(S.export) },
+                onClick = { menuOpen = false; onExport() },
             )
             DropdownMenuItem(
                 text = { Text(S.settings) },
@@ -196,11 +202,12 @@ fun TopToolBar(
                 MoreMenu(
                     onArrange = onArrange,
                     onTemplates = onTemplates,
+                    onExport = onExport,
                     onSettings = onSettings,
                 )
             }
 
-            // 操作按钮行（设计稿对齐）：9 个按钮各占等宽单元格均匀铺满整行，竖线分隔历史组与内容操作组；
+            // 操作按钮行：8 个按钮各占等宽单元格均匀铺满整行，竖线分隔历史组与内容操作组；
             // 极端字体缩放下标签省略号兜底（单元格宽度固定，行永不溢出）。
             // 仅「编辑器」页显示（showActions）：其他页签隐藏，释放垂直空间给列表/待办内容。
             if (showActions) {
@@ -230,7 +237,6 @@ fun TopToolBar(
                     OpPillButton(R.drawable.ic_nf_delete, S.clear, onClear)
                     OpPillButton(R.drawable.ic_nf_new, S.new, onNew)
                     OpPillButton(R.drawable.ic_nf_save, S.save, onSave, enabled = isDirty)
-                    OpPillButton(R.drawable.ic_nf_export, S.export, onExport)
                 }
             }
         }
