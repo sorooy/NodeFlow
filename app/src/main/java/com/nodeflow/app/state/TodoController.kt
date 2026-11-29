@@ -7,7 +7,11 @@ import com.nodeflow.app.model.PlanStep
 import com.nodeflow.app.model.TodoDraft
 import com.nodeflow.app.model.TodoItem
 import com.nodeflow.app.storage.TodoRepository
+import com.nodeflow.app.util.TodoDeadline
 import java.util.UUID
+
+/** 待办排序视图模式：默认（创建顺序）/ 按期限倒计时（短 → 长） */
+enum class TodoSortMode { CREATED, DEADLINE }
 
 /**
  * 结构化任务待办状态（阶段四升级）：目标 / 期限 / 计划步骤 / 方法的加载与全部变更操作，
@@ -17,6 +21,21 @@ class TodoController(private val repository: TodoRepository) {
 
     var items by mutableStateOf<List<TodoItem>>(emptyList())
         private set
+
+    /** 排序视图模式（内存偏好：切 Tab 保持、重启回默认；不落盘、不影响存储顺序） */
+    var sortMode by mutableStateOf(TodoSortMode.CREATED)
+        private set
+
+    /** 按当前排序模式派生的列表（不改动 items / 存储顺序） */
+    val sortedItems: List<TodoItem>
+        get() = when (sortMode) {
+            TodoSortMode.CREATED -> items
+            TodoSortMode.DEADLINE -> TodoDeadline.sortByDeadlineAscending(items)
+        }
+
+    fun updateSortMode(mode: TodoSortMode) {
+        sortMode = mode
+    }
 
     fun load() {
         items = repository.load().sortedBy { it.createdAt }

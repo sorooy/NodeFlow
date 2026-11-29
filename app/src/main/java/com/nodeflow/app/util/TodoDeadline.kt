@@ -1,5 +1,6 @@
 package com.nodeflow.app.util
 
+import com.nodeflow.app.model.TodoItem
 import java.time.LocalDate
 import java.time.temporal.ChronoUnit
 
@@ -42,4 +43,18 @@ object TodoDeadline {
     /** 解析 yyyy-MM-dd 自定义日期；非法返回 null */
     fun parseDate(text: String): LocalDate? =
         runCatching { LocalDate.parse(text.trim()) }.getOrNull()
+
+    /**
+     * 按期限倒计时升序（短 → 长）稳定排序：
+     * 有期限在前（未设期限排最后）→ 期限日期升序（逾期负数自然最前）→ 创建时间稳定兜底。
+     * 纯函数：只返回新列表，不修改入参与存储顺序。
+     */
+    fun sortByDeadlineAscending(items: List<TodoItem>): List<TodoItem> =
+        items.sortedWith(
+            compareBy<TodoItem>(
+                { it.deadlineEpochDay == null },
+                { it.deadlineEpochDay ?: Long.MAX_VALUE },
+                { it.createdAt },
+            ),
+        )
 }

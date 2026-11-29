@@ -1,5 +1,7 @@
 package com.nodeflow.app.ui.screens
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -34,6 +36,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.input.ImeAction
@@ -44,6 +47,7 @@ import com.nodeflow.app.R
 import com.nodeflow.app.model.TodoDraft
 import com.nodeflow.app.model.TodoItem
 import com.nodeflow.app.state.TodoController
+import com.nodeflow.app.state.TodoSortMode
 import com.nodeflow.app.ui.S
 import com.nodeflow.app.ui.components.TodoEditDialog
 import com.nodeflow.app.ui.theme.NodeFlowThemeDefaults
@@ -86,6 +90,24 @@ fun TodoScreen(controller: TodoController) {
                 editorOpen = true
             }) { Text(S.todoEditTitle(create = true)) }
         }
+        // 排序条：默认（创建顺序）/ 按期限倒计时（短 → 长，逾期最前、无期限最后）
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+            Text(
+                text = S.todoSortLabel,
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            SortChip(S.todoSortDefault, controller.sortMode == TodoSortMode.CREATED) {
+                controller.updateSortMode(TodoSortMode.CREATED)
+            }
+            SortChip(S.todoSortDeadline, controller.sortMode == TodoSortMode.DEADLINE) {
+                controller.updateSortMode(TodoSortMode.DEADLINE)
+            }
+        }
+        Spacer(Modifier.height(8.dp))
         Row(verticalAlignment = Alignment.CenterVertically) {
             OutlinedTextField(
                 value = quickTitle,
@@ -118,7 +140,7 @@ fun TodoScreen(controller: TodoController) {
             }
         } else {
             LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                items(controller.items, key = { it.id }) { item ->
+                items(controller.sortedItems, key = { it.id }) { item ->
                     TodoCard(
                         item = item,
                         expanded = expandedId == item.id,
@@ -303,8 +325,7 @@ private fun TodoCard(
     }
 }
 
-/** 期限徽章：yyyy-MM-dd + 倒计时状态（配色随状态与主题） */
-@Composable
+/** 期限徽章：yyyy-MM-dd + 倒计时状态（配色随状态与主题） */@Composable
 private fun DeadlineBadge(deadline: DeadlineInfo) {
     val (container, content) = when (deadline.status) {
         DeadlineStatus.OVERDUE -> MaterialTheme.colorScheme.errorContainer to MaterialTheme.colorScheme.onErrorContainer
@@ -325,4 +346,29 @@ private fun DeadlineBadge(deadline: DeadlineInfo) {
             modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
         )
     }
+}
+
+/** 排序选项胶囊（选中态走 primaryContainer，主题 Token 全适配） */
+@Composable
+private fun SortChip(label: String, selected: Boolean, onClick: () -> Unit) {
+    Text(
+        text = label,
+        style = MaterialTheme.typography.labelMedium,
+        color = if (selected) {
+            MaterialTheme.colorScheme.onPrimaryContainer
+        } else {
+            MaterialTheme.colorScheme.onSurfaceVariant
+        },
+        modifier = Modifier
+            .clip(RoundedCornerShape(10.dp))
+            .background(
+                if (selected) {
+                    MaterialTheme.colorScheme.primaryContainer
+                } else {
+                    MaterialTheme.colorScheme.surfaceVariant
+                },
+            )
+            .clickable { onClick() }
+            .padding(horizontal = 10.dp, vertical = 5.dp),
+    )
 }
