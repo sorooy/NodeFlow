@@ -5,6 +5,7 @@ import com.nodeflow.app.model.FlowEdge
 import com.nodeflow.app.model.FlowNode
 import com.nodeflow.app.model.NodeShape
 import com.nodeflow.app.model.SavedFileItem
+import com.nodeflow.app.model.TextAlignment
 import com.nodeflow.app.model.ViewportState
 import org.json.JSONArray
 import org.json.JSONObject
@@ -48,6 +49,8 @@ object DiagramJson {
                             put("borderColorToken", node.borderColorToken ?: JSONObject.NULL)
                             put("textColorToken", node.textColorToken ?: JSONObject.NULL)
                             put("fillColorToken", node.fillColorToken ?: JSONObject.NULL)
+                            // 文本对齐（阶段四）：旧版缺失时解析为 CENTER（DiagramJson.parse）
+                            put("textAlign", node.textAlignment.name)
                         },
                     )
                 }
@@ -89,6 +92,9 @@ object DiagramJson {
                     borderColorToken = tokenOf(n, "borderColorToken") ?: tokenOf(n, "colorToken"),
                     textColorToken = tokenOf(n, "textColorToken"),
                     fillColorToken = tokenOf(n, "fillColorToken"),
+                    // 文本对齐：旧图档缺字段/非法值 → 居中（严格向下兼容）
+                    textAlignment = runCatching { TextAlignment.valueOf(n.optString("textAlign", "")) }
+                        .getOrDefault(TextAlignment.CENTER),
                 )
             }
         }

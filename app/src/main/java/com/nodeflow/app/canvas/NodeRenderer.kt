@@ -15,6 +15,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.nodeflow.app.model.FlowNode
 import com.nodeflow.app.model.NodeShape
+import com.nodeflow.app.model.TextAlignment
 import com.nodeflow.app.model.ViewportState
 import com.nodeflow.app.ui.theme.NodeStyleColors
 import com.nodeflow.app.util.CoordinateTransformer/** 文本内边距（屏幕 dp），不随缩放变化，保证任意倍率下可读 */
@@ -142,14 +143,30 @@ fun DrawScope.drawNode(
         }
     }
 
-    // 居中文本：限宽单行省略，形状内裁剪
+    // 居中/左上文本：多行布局（保留 \n、按宽度换行）；按形状计算安全内边距保证左上起笔不压边框
     if (node.text.isNotBlank()) {
         val paddingPx = TextPaddingDp.toPx()
-        val maxWidthPx = (w - paddingPx * 2).toInt()
+        val insetX = when (node.shape) {
+            NodeShape.DIAMOND -> w * 0.12f
+            NodeShape.PILL -> h * 0.28f
+            else -> paddingPx
+        }
+        val insetY = when (node.shape) {
+            NodeShape.DIAMOND -> h * 0.10f
+            else -> paddingPx
+        }
+        val maxWidthPx = (w - insetX * 2f).toInt().coerceAtLeast(1)
         val paint = CanvasText.textPaint(style.text, NodeTextFontSize.toPx())
-        val layout = CanvasText.layout(node.text, paint, maxWidthPx)
-        val textX = left + paddingPx
-        val textY = top + (h - layout.height) / 2f
+        val (layout, textX, textY) = when (node.textAlignment) {
+            TextAlignment.TOP_LEFT -> {
+                val layout = CanvasText.layout(node.text, paint, maxWidthPx, android.text.Layout.Alignment.ALIGN_NORMAL)
+                Triple(layout, left + insetX, top + insetY)
+            }
+            TextAlignment.CENTER -> {
+                val layout = CanvasText.layout(node.text, paint, maxWidthPx, android.text.Layout.Alignment.ALIGN_CENTER)
+                Triple(layout, left + insetX, top + (h - layout.height) / 2f)
+            }
+        }
         when (node.shape) {
             NodeShape.DIAMOND -> clipPath(diamondPath(rect)) { drawLayout(layout, textX, textY) }
             else -> clipRect(rect.left, rect.top, rect.right, rect.bottom) {

@@ -7,6 +7,7 @@ import com.nodeflow.app.model.Diagram
 import com.nodeflow.app.model.FlowEdge
 import com.nodeflow.app.model.FlowNode
 import com.nodeflow.app.model.NodeShape
+import com.nodeflow.app.model.TextAlignment
 import com.nodeflow.app.model.ViewportState
 import com.nodeflow.app.ui.theme.NodeFlowColors
 import com.nodeflow.app.ui.theme.NodePalette
@@ -136,11 +137,51 @@ object SvgExporter {
                 }
             }
             if (node.text.isNotBlank()) {
-                sb.append(
-                    "<text x=\"${x + nw / 2}\" y=\"${y + nh / 2 + TEXT_FONT_SIZE * 0.36}\" " +
-                        "font-size=\"$TEXT_FONT_SIZE\" text-anchor=\"middle\" " +
-                        "fill=\"${color(style.text)}\">${escape(node.text)}</text>\n",
-                )
+                // 文本对齐（阶段四）：CENTER 逐行居中、TOP_LEFT 从形状安全内边距左上起笔；
+                // 显式换行符 + 按可用宽度估算换行（字符宽 0.62×字号，与既有标签估算同源）
+                val insetXw = when (node.shape) {
+                    NodeShape.DIAMOND -> node.width * 0.12f
+                    NodeShape.PILL -> node.height * 0.28f
+                    else -> 8f
+                }
+                val insetYw = when (node.shape) {
+                    NodeShape.DIAMOND -> node.height * 0.10f
+                    else -> 8f
+                }
+                val usablePx = ((node.width - insetXw * 2f) * scale).coerceAtLeast(TEXT_FONT_SIZE * 0.62f)
+                val charsPerLine = (usablePx / (TEXT_FONT_SIZE * 0.62f)).toInt().coerceAtLeast(1)
+                val lines = node.text.split('\n')
+                    .flatMap { line ->
+                        if (line.isEmpty()) listOf("") else line.chunked(charsPerLine)
+                    }
+                val lineHeight = TEXT_FONT_SIZE * 1.3f
+                val textX = x + insetXw * scale
+                val textY = y + insetYw * scale
+                when (node.textAlignment) {
+                    TextAlignment.TOP_LEFT -> {
+                        lines.forEachIndexed { i, line ->
+                            if (line.isNotEmpty()) {
+                                sb.append(
+                                    "<text x=\"$textX\" y=\"${textY + TEXT_FONT_SIZE + i * lineHeight}\" " +
+                                        "font-size=\"$TEXT_FONT_SIZE\" text-anchor=\"start\" " +
+                                        "fill=\"${color(style.text)}\">${escape(line)}</text>\n",
+                                )
+                            }
+                        }
+                    }
+                    TextAlignment.CENTER -> {
+                        val blockTop = y + nh / 2f - (lines.size - 1) * lineHeight / 2f
+                        lines.forEachIndexed { i, line ->
+                            if (line.isNotEmpty()) {
+                                sb.append(
+                                    "<text x=\"${x + nw / 2}\" y=\"${blockTop + TEXT_FONT_SIZE * 0.36f + i * lineHeight}\" " +
+                                        "font-size=\"$TEXT_FONT_SIZE\" text-anchor=\"middle\" " +
+                                        "fill=\"${color(style.text)}\">${escape(line)}</text>\n",
+                                )
+                            }
+                        }
+                    }
+                }
             }
         }
 

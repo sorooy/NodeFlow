@@ -58,7 +58,8 @@ filesDir/nodeflow_todos.json   # 任务待办（阶段四）：{ version, items:
 ### 5.2 核心类型（Kotlin，`model/`）
 ```kotlin
 data class Diagram(id, name, nodes, edges, viewport, createdAt, updatedAt)
-data class FlowNode(id, x, y, width, height, text, shape, borderColorToken?, textColorToken?, fillColorToken?)   // x/y 为节点左上角世界坐标，默认尺寸 160x64；颜色为语义 Token 名（null = 主题默认）
+data class FlowNode(id, x, y, width, height, text, shape, borderColorToken?, textColorToken?, fillColorToken?, textAlignment)   // x/y 为节点左上角世界坐标，默认尺寸 160x64；颜色为语义 Token 名（null = 主题默认）；textAlignment: CENTER（默认）/ TOP_LEFT
+enum class TextAlignment { CENTER, TOP_LEFT }
 enum class NodeShape { RECTANGLE, ROUNDED_RECTANGLE, DIAMOND, PILL }
 data class FlowEdge(id, sourceId, targetId, label: String?)                       // sourceId/targetId 指向节点 id
 data class ViewportState(offsetX, offsetY, scale)                                 // scale ∈ [0.25, 4]，默认 1
@@ -80,7 +81,8 @@ data class TodoDraft(title, deadlineEpochDay: Long?, planSteps: List<PlanStep>, 
   "viewport": { "offsetX": 0, "offsetY": 0, "scale": 1.0 },
   "nodes": [ { "id": "<uuid>", "x": 0, "y": 0, "width": 160, "height": 64,
                "text": "", "shape": "ROUNDED_RECTANGLE",
-               "borderColorToken": null, "textColorToken": null, "fillColorToken": null } ],
+               "borderColorToken": null, "textColorToken": null, "fillColorToken": null,
+               "textAlign": "CENTER" } ],
   "edges": [ { "id": "<uuid>", "sourceId": "<uuid>", "targetId": "<uuid>", "label": null } ]
 }
 // index.json
@@ -107,6 +109,7 @@ data class TodoDraft(title, deadlineEpochDay: Long?, planSteps: List<PlanStep>, 
 - **边界：** `storage/` 只碰磁盘、不持有编辑状态；UI 层不直接调用 `storage/`；`canvas/` 不依赖 Compose 页面组件。
 
 ## 7. 缩略图与导出规格
+- **节点文本排版（阶段四）：** `FlowNode.textAlignment` 支持 CENTER（默认，行内居中 + 文本块垂直居中）与 TOP_LEFT（从形状安全内边距左上起笔）；两模式均为多行布局（保留显式 `\n`、按可用宽度自动换行，超长由形状裁剪）。安全内边距按形状计算：矩形/圆角矩形 8dp；胶囊 水平 `h×0.28`；菱形 水平 `w×0.12` + 垂直 `h×0.10`——保证左上起笔不压边框。画布 `drawNode`（缩略图/PNG 复用）、SVG 导出（逐行 `<text>`，顶左 `text-anchor="start"`、居中 `middle`，字符宽 0.62×字号估算换行）共用同一排版规则；旧图档缺 `textAlign` 字段时按居中解析（严格向下兼容）。
 - **缩略图：** 保存成功后生成；内容包围盒 + 24dp 留白；最长边 ≤ 512px；PNG；背景色随当前主题。
 - **PNG 导出：** 走系统 SAF「保存到设备」对话框（`ACTION_CREATE_DOCUMENT`，零权限，文件名默认 `<name>.png`）；内容包围盒 + 48dp 留白；2 倍渲染，最长边 ≤ 2048px；背景色随当前主题，避免深色模式下内容不可见或被裁切。
 - **SVG 导出：** 几何与画布同源——`SvgExporter` 与 `EdgeRenderer` 共用 `EdgeGeometry` 贝塞尔路由与 `EdgeRouting` 之外的侧锚规则，连线为 `C` 三次曲线 + 切线箭头，标签为全圆角胶囊（淡紫描边），颜色取当前主题 `NodeFlowColors` 解析值；临时提示元素（锚点圆圈、引导胶囊、智能对齐线）从不进入任何导出产物。

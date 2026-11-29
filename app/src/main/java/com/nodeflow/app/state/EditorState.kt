@@ -12,6 +12,7 @@ import com.nodeflow.app.canvas.SmartGuides
 import com.nodeflow.app.model.Diagram
 import com.nodeflow.app.model.FlowEdge
 import com.nodeflow.app.model.FlowNode
+import com.nodeflow.app.model.TextAlignment
 import com.nodeflow.app.model.ViewportState
 import com.nodeflow.app.util.CoordinateTransformer
 import kotlin.math.abs
@@ -631,6 +632,16 @@ class EditorState {
     /** 「切换形状」：按 SHAPE_CYCLE 循环（圆角矩形→矩形→菱形→胶囊） */
     fun cycleNodeShape(id: String) =
         applyNodeEdit(id) { it.copy(shape = FlowNode.nextShape(it.shape)) }
+
+    /** 文本对齐双态互切（居中 ⇄ 左上），入历史栈并联动待保存点 */
+    fun cycleTextAlignment(id: String) = applyNodeEdit(id) { node ->
+        val next = if (node.textAlignment == TextAlignment.CENTER) {
+            TextAlignment.TOP_LEFT
+        } else {
+            TextAlignment.CENTER
+        }
+        node.copy(textAlignment = next)
+    }
 
     /** 样式/形状变更：无实际变化不入栈；有变化先记录历史 */
     private fun applyNodeEdit(id: String, transform: (FlowNode) -> FlowNode) {

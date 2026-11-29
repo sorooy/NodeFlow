@@ -34,6 +34,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.nodeflow.app.R
 import com.nodeflow.app.model.NodeShape
+import com.nodeflow.app.model.TextAlignment
 import com.nodeflow.app.state.EditorState
 import com.nodeflow.app.ui.S
 import com.nodeflow.app.ui.theme.NodeFlowThemeDefaults
@@ -95,6 +96,30 @@ fun NodePropertyPanel(
                 onWidth = { state.setNodeSize(node.id, it, node.height) },
                 onHeight = { state.setNodeSize(node.id, node.width, it) },
             )
+
+            // 文本对齐（阶段四）：居中 ⇄ 左上 双态切换（入历史栈、联动待保存点）
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    text = S.panelAlign,
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.width(48.dp),
+                )
+                OutlinedButton(
+                    onClick = { state.cycleTextAlignment(node.id) },
+                    shape = RoundedCornerShape(18.dp),
+                    modifier = Modifier.height(34.dp),
+                ) {
+                    Text(
+                        text = if (node.textAlignment == TextAlignment.CENTER) S.alignCenter else S.alignTopLeft,
+                        style = MaterialTheme.typography.labelMedium,
+                        maxLines = 1,
+                    )
+                }
+            }
 
             HorizontalDivider(
                 color = MaterialTheme.colorScheme.outlineVariant,

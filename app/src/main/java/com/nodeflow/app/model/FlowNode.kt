@@ -10,6 +10,12 @@ enum class NodeShape {
     PILL,
 }
 
+/** 节点文本对齐：居中（默认，兼容旧图档）/ 左上（从左上方起笔、自动换行） */
+enum class TextAlignment {
+    CENTER,
+    TOP_LEFT,
+}
+
 /**
  * 流程图节点：坐标与尺寸为世界坐标（dp），(x, y) 为左上角。
  *
@@ -28,6 +34,7 @@ data class FlowNode(
     val borderColorToken: String? = null,
     val textColorToken: String? = null,
     val fillColorToken: String? = null,
+    val textAlignment: TextAlignment = TextAlignment.CENTER,
 ) {
     val centerX: Float get() = x + width / 2f
     val centerY: Float get() = y + height / 2f

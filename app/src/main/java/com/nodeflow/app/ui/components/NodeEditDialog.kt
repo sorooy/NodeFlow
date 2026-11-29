@@ -34,7 +34,10 @@ fun NodeEditDialog(state: EditorState) {
             OutlinedTextField(
                 value = text,
                 onValueChange = { text = it },
-                singleLine = true,
+                // 多行输入（节点「左上对齐」时按 \n 与宽度自动换行排版）
+                singleLine = false,
+                minLines = 2,
+                maxLines = 5,
                 label = { Text(S.nodeTextLabel) },
             )
         },
