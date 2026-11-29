@@ -28,6 +28,8 @@ import androidx.compose.ui.unit.dp
 import com.nodeflow.app.R
 import com.nodeflow.app.canvas.FlowCanvas
 import com.nodeflow.app.state.EditorState
+import com.nodeflow.app.ui.AppCanvasBackground
+import com.nodeflow.app.ui.CanvasBackgroundMode
 import com.nodeflow.app.ui.S
 import com.nodeflow.app.ui.components.EdgeEditDialog
 import com.nodeflow.app.ui.components.EdgeLabelDialog
@@ -40,7 +42,11 @@ import com.nodeflow.app.ui.components.NodePropertyPanel
 @Composable
 fun EditorScreen(state: EditorState) {
     Box(modifier = Modifier.fillMaxSize()) {
-        FlowCanvas(state = state, modifier = Modifier.fillMaxSize())
+        FlowCanvas(
+            state = state,
+            modifier = Modifier.fillMaxSize(),
+            showGrid = AppCanvasBackground.mode == CanvasBackgroundMode.DOTS,
+        )
 
         // ---- 连线模式引导胶囊（仅连线模式浮出，不遮挡工具栏）----
         AnimatedVisibility(

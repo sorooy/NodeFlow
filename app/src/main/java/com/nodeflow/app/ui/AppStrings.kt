@@ -69,6 +69,9 @@ object S {
     val themeLightMode get() = pick("亮色", "Light")
     val themeDarkMode get() = pick("暗色", "Dark")
     val themePurple get() = pick("紫色", "Purple")
+    val settingsCanvasBg get() = pick("画布背景", "Canvas Background")
+    val canvasBgDots get() = pick("点阵", "Dots")
+    val canvasBgPlain get() = pick("纯白", "Plain")
     val langButton get() = pick("EN", "中文")
 
     // 属性面板

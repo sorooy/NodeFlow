@@ -17,6 +17,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.nodeflow.app.ui.AppLang
 import com.nodeflow.app.ui.AppLang.Lang
+import com.nodeflow.app.ui.CanvasBackgroundMode
 import com.nodeflow.app.ui.S
 import com.nodeflow.app.ui.theme.ThemeMode
 
@@ -31,6 +32,8 @@ fun SettingsDialog(
     onSelectLanguage: (Lang) -> Unit,
     currentTheme: ThemeMode,
     onSelectTheme: (ThemeMode) -> Unit,
+    currentBackground: CanvasBackgroundMode,
+    onSelectBackground: (CanvasBackgroundMode) -> Unit,
     onCancel: () -> Unit,
 ) {
     AlertDialog(
@@ -105,6 +108,42 @@ fun SettingsDialog(
                             )
                         }
                     }
+                }
+                Spacer(Modifier.height(16.dp))
+                Text(
+                    text = S.settingsCanvasBg,
+                    style = MaterialTheme.typography.labelLarge,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                Spacer(Modifier.height(8.dp))
+                // 画布背景：点阵 / 纯白（视图偏好，即时生效并持久化）
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    val dotsSelected = currentBackground == CanvasBackgroundMode.DOTS
+                    Text(
+                        text = S.canvasBgDots,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = if (dotsSelected) {
+                            MaterialTheme.colorScheme.primary
+                        } else {
+                            MaterialTheme.colorScheme.onSurface
+                        },
+                        modifier = Modifier
+                            .weight(1f)
+                            .clickable { onSelectBackground(CanvasBackgroundMode.DOTS) },
+                    )
+                    val plainSelected = currentBackground == CanvasBackgroundMode.PLAIN
+                    Text(
+                        text = S.canvasBgPlain,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = if (plainSelected) {
+                            MaterialTheme.colorScheme.primary
+                        } else {
+                            MaterialTheme.colorScheme.onSurface
+                        },
+                        modifier = Modifier
+                            .weight(1f)
+                            .clickable { onSelectBackground(CanvasBackgroundMode.PLAIN) },
+                    )
                 }
                 Spacer(Modifier.height(16.dp))
                 Text(

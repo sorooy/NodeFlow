@@ -37,6 +37,7 @@ import com.nodeflow.app.storage.DiagramRepository
 import com.nodeflow.app.storage.PngExportWriter
 import com.nodeflow.app.storage.TextExportWriter
 import com.nodeflow.app.ui.AppLang
+import com.nodeflow.app.ui.AppCanvasBackground
 import com.nodeflow.app.ui.AppTheme
 import com.nodeflow.app.ui.S
 import com.nodeflow.app.ui.components.BottomNavBar
@@ -73,6 +74,7 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         AppLang.init(this)
         AppTheme.init(this)
+        AppCanvasBackground.init(this)
         setContent {
             // 系统深浅经 LocalConfiguration 观察：SYSTEM 模式下切换系统主题即时重组；
             // uiMode 已加入 configChanges，Activity 不重建、画布不丢失
@@ -335,6 +337,8 @@ private fun NodeFlowApp(
             },
             currentTheme = themeMode,
             onSelectTheme = onSelectTheme,
+            currentBackground = AppCanvasBackground.mode,
+            onSelectBackground = { AppCanvasBackground.set(context, it) },
             onCancel = { showSettingsDialog = false },
         )
     }

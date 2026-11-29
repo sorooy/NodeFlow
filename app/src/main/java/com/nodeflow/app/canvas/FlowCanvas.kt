@@ -46,6 +46,7 @@ private const val GRID_SPACING_DP = 24f
 fun FlowCanvas(
     state: EditorState,
     modifier: Modifier = Modifier,
+    showGrid: Boolean = true,
 ) {
     val density = LocalDensity.current.density
     val colors = NodeFlowThemeDefaults.colors
@@ -118,40 +119,42 @@ fun FlowCanvas(
         ) {
             val vp = state.viewport
 
-            // ---- 点阵网格 ----
-            val worldLeft = CoordinateTransformer.screenToWorld(0f, vp.scale, vp.offsetX, density)
-            val worldTop = CoordinateTransformer.screenToWorld(0f, vp.scale, vp.offsetY, density)
-            val worldRight = CoordinateTransformer.screenToWorld(size.width, vp.scale, vp.offsetX, density)
-            val worldBottom = CoordinateTransformer.screenToWorld(size.height, vp.scale, vp.offsetY, density)
+            // ---- 点阵网格（纯白背景模式下整段跳过：零计算开销）----
+            if (showGrid) {
+                val worldLeft = CoordinateTransformer.screenToWorld(0f, vp.scale, vp.offsetX, density)
+                val worldTop = CoordinateTransformer.screenToWorld(0f, vp.scale, vp.offsetY, density)
+                val worldRight = CoordinateTransformer.screenToWorld(size.width, vp.scale, vp.offsetX, density)
+                val worldBottom = CoordinateTransformer.screenToWorld(size.height, vp.scale, vp.offsetY, density)
 
-            var spacingDp = GRID_SPACING_DP
-            val baseSpacingPx = CoordinateTransformer.worldSizeToScreen(GRID_SPACING_DP, vp.scale, density)
-            val minSpacingPx = 10.dp.toPx()
-            if (baseSpacingPx < minSpacingPx) {
-                spacingDp = GRID_SPACING_DP * ceil(minSpacingPx / baseSpacingPx)
-            }
-
-            val startX = floor(worldLeft / spacingDp)
-            val startY = floor(worldTop / spacingDp)
-            val points = ArrayList<Offset>()
-            var worldY = startY * spacingDp
-            while (worldY <= worldBottom) {
-                var worldX = startX * spacingDp
-                while (worldX <= worldRight) {
-                    points += Offset(
-                        CoordinateTransformer.worldToScreen(worldX, vp.scale, vp.offsetX, density),
-                        CoordinateTransformer.worldToScreen(worldY, vp.scale, vp.offsetY, density),
-                    )
-                    worldX += spacingDp
+                var spacingDp = GRID_SPACING_DP
+                val baseSpacingPx = CoordinateTransformer.worldSizeToScreen(GRID_SPACING_DP, vp.scale, density)
+                val minSpacingPx = 10.dp.toPx()
+                if (baseSpacingPx < minSpacingPx) {
+                    spacingDp = GRID_SPACING_DP * ceil(minSpacingPx / baseSpacingPx)
                 }
-                worldY += spacingDp
+
+                val startX = floor(worldLeft / spacingDp)
+                val startY = floor(worldTop / spacingDp)
+                val points = ArrayList<Offset>()
+                var worldY = startY * spacingDp
+                while (worldY <= worldBottom) {
+                    var worldX = startX * spacingDp
+                    while (worldX <= worldRight) {
+                        points += Offset(
+                            CoordinateTransformer.worldToScreen(worldX, vp.scale, vp.offsetX, density),
+                            CoordinateTransformer.worldToScreen(worldY, vp.scale, vp.offsetY, density),
+                        )
+                        worldX += spacingDp
+                    }
+                    worldY += spacingDp
+                }
+                drawPoints(
+                    points = points,
+                    pointMode = PointMode.Points,
+                    color = colors.canvasDot,
+                    strokeWidth = 2.dp.toPx(),
+                )
             }
-            drawPoints(
-                points = points,
-                pointMode = PointMode.Points,
-                color = colors.canvasDot,
-                strokeWidth = 2.dp.toPx(),
-            )
 
             // ---- 节点层 ----
             for (node in state.nodes) {
