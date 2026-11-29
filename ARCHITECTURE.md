@@ -11,12 +11,14 @@
 app/src/main/java/com/nodeflow/app/
 ├── MainActivity.kt              # NodeFlow 入口、主题挂载、底部导航与页面切换
 ├── model/                       # 数据模型（Diagram, FlowNode, FlowEdge, ViewportState, SavedFileItem）
-├── state/                       # 编辑器状态、待保存状态（isDirty）、当前绑定文件 ID 与历史栈
-├── canvas/                      # 点阵画布、节点拖拽与命中、连线路由、自动排版与导出绘制
+├── state/                       # 编辑器状态（isDirty/历史栈/连线选中）、导出编排（EditorController）
+├── canvas/                      # 点阵画布、节点/连线渲染器、连线几何（EdgeGeometry）、智能对齐（SmartGuides）、自动排版与导出绘制
 ├── ui/
-│   ├── components/              # 顶部工具栏（含待保存点）、底部导航栏、重命名/删除/未保存确认弹窗
-│   ├── screens/                 # 编辑器页、已保存文件列表页（版本与离线存储说明以底部轻提示常驻）
-│   └── theme/                   # 浅色/深色主题与语义化颜色 Token
+│   ├── components/              # 顶部工具栏（9 键胶囊/待保存点）、底部导航栏、属性面板、各类确认/编辑弹窗
+│   ├── screens/                 # 编辑器页（含连线引导胶囊）、已保存文件列表页
+│   ├── AppStrings.kt            # 双语字符串表（S）与语言状态（AppLang）
+│   ├── AppTheme.kt              # 深浅主题状态与持久化（SharedPreferences）
+│   └── theme/                   # 浅紫/深紫主题与语义化颜色 Token
 ├── storage/                     # 私有目录文件读写、重命名、删除、缩略图生成与 PNG 导出
 └── util/                        # 屏幕坐标 <-> 世界坐标转换、几何与校验工具
 ```
@@ -81,11 +83,14 @@ data class SavedFileItem(id, name, createdAt, updatedAt)                        
 - **配置变更与主题持久化：** `MainActivity` 在 Manifest 声明 `configChanges`（orientation/screenSize/screenLayout/smallestScreenSize/keyboardHidden），旋转等配置变更不重建 Activity，画布内容/撤销历史/页签/视口天然保留（旋转后节点仍在原世界坐标，必要时「适应」回中）；深浅主题经 `ui/AppTheme`（SharedPreferences `nodeflow_settings`，与 `AppLang` 同文件）持久化，进程被杀后主题不重置；未保存画布内容在进程死亡时按 PRD 显式保存模型清空。
 - **撤销/重做（快照式）：** 任何可逆修改（节点增删、拖拽结束位移、文本修改、连线增删、样式/形状变更）在变更前将内容快照入 undo 栈并清空 redo 栈；节点连续拖拽过程不入栈，仅在手指抬起且位置变化时记录一次；栈上限 100 条。`isDirty` 为派生值：当前内容与已保存基线快照（`markSaved` 时记录）不一致即为未保存——撤销回退到已保存状态时待保存点自动熄灭。
 - **节点属性面板：** 选中节点时底部浮出（AnimatedVisibility）：填充/边框/文字三行 Token 色板（行距 14dp、色块 32dp、选中色块双层高亮环、横向滑动兜底），细分隔线之下为快捷操作行——左侧「编辑文本 / 切换形状」胶囊次级按钮、右侧独立「删除」；颜色变更经 `NodePalette` 按 Token 解析。
-- **保留算法（入口暂移除）：** `canvas/LayoutManager`（分层自动排版）与 `model/DiagramTemplates`（预设模板）已实现并保留在代码库中，当前版本顶栏未提供入口，后续可经设置页恢复。
+- **整理与模板（⋮ 入口）：** `canvas/LayoutManager`（分层自动排版）与 `model/DiagramTemplates`（预设模板）经顶栏 `⋮` 更多菜单暴露入口（模板新建走未保存确认闭环）。
 - **流向：** UI 事件（手势/按钮）→ `state/` 状态变更 → `canvas/` 只读 state 渲染与命中计算 → 保存时由 `state/` 快照交给 `storage/` 落盘 → 成功后更新基线重置待保存点。
 - **节点辅助对齐线（Smart Guides，阶段四）：** 纯几何计算封装于 `canvas/SmartGuides`（无 Compose 依赖）：拖拽节点取左/水平中/右与上/垂直中/下三条候选线，与其余静止节点对应线比对，差值 ≤6dp（`SNAP_THRESHOLD_DP`，世界坐标系）即输出该轴轻吸附偏移（x/y 独立判定）；吸附生效时生成贯穿「移动节点 ∪ 全部对齐节点」包围盒、两端各延伸 24dp 的辅助线段。候选位置基于「拖拽起点 + 累计原始位移」（吸附只校正落点），保证手指越出阈值即平滑脱离、不黏线。状态：`EditorState.dragGuides`（瞬态 Compose State，不入 Diagram/历史/JSON）；清理钩子覆盖 `commitNodeDrag`（抬手）/`discardNodeDrag`（未位移抬起、切双指）/`clearForNewDraft`/`restoreFromDiagram`/`restoreUnbound`。渲染：FlowCanvas 于节点/连线层之上绘制 1.5dp 虚线（`smartGuide` 语义 Token，浅 `#7C3AED`/深 `#D0BCFF`）——对齐列常与节点边缘/中心重合，垫在下层会被节点填充完全遮挡，置顶绘制为设计工具标准做法。历史与导出零侵入：吸附只影响最终落点（每手势仍一条快照），PNG/SVG/缩略图/JSON 不含辅助线。
+- **连线几何与选中编辑（阶段四）：** 路由几何封装于 `canvas/EdgeGeometry`（纯函数）：轴向自适应侧锚（|dx|≥|dy| 走左右边中点，否则上下边中点）+ 三次贝塞尔曲线（控制点沿锚出轴延伸 45%），末端切线 = P3−C2 供箭头对齐节点边缘，标签锚点 = 曲线 t=0.5；画布 `EdgeRenderer` 与 `SvgExporter` 共用同一几何（PNG/缩略图复用 `drawEdge`）。选中编辑：`EditorState.selectedEdgeId` / `edgeEditRequest` 驱动高亮与编辑弹窗（标签再编辑 + 删除连线，均入历史栈）；命中优先级「标签胶囊矩形 → 节点 → 连线曲线（12dp 容差采样）」——标签为小目标且可能叠在节点矩形内故优先；清理钩子覆盖清场/载入/历史跳转校验/删节点级联。连接模式：顶栏 active 胶囊 + 画布顶部引导胶囊（`EditorScreen`，文案随 `pendingEdgeSourceId` 切换）+ 节点四边中点锚点圆圈与起点光环（`drawNode` 的 `showAnchors`，仅画布层、导出不含）。
+- **「新建」状态闭环（阶段四）：** 工具栏「新建」在 `isDirty` 时先经未保存确认（`PendingUnsavedAction.NEW_DRAFT`）：「保存并新建」= 先走保存/首次命名流程再执行新建，「放弃更改」= 直接新建，「取消」= 零副作用；动作本身复用 `clearForNewDraft`（清空节点连线、解绑 `activeFileId/activeFileName`、重置视口/历史栈/选中/拖拽/辅助线状态），与「清除」共用同一清场管线、仅语义（解绑文件）不同。
 - **边界：** `storage/` 只碰磁盘、不持有编辑状态；UI 层不直接调用 `storage/`；`canvas/` 不依赖 Compose 页面组件。
 
 ## 7. 缩略图与导出规格
 - **缩略图：** 保存成功后生成；内容包围盒 + 24dp 留白；最长边 ≤ 512px；PNG；背景色随当前主题。
 - **PNG 导出：** 走系统 SAF「保存到设备」对话框（`ACTION_CREATE_DOCUMENT`，零权限，文件名默认 `<name>.png`）；内容包围盒 + 48dp 留白；2 倍渲染，最长边 ≤ 2048px；背景色随当前主题，避免深色模式下内容不可见或被裁切。
+- **SVG 导出：** 几何与画布同源——`SvgExporter` 与 `EdgeRenderer` 共用 `EdgeGeometry` 贝塞尔路由与 `EdgeRouting` 之外的侧锚规则，连线为 `C` 三次曲线 + 切线箭头，标签为全圆角胶囊（淡紫描边），颜色取当前主题 `NodeFlowColors` 解析值；临时提示元素（锚点圆圈、引导胶囊、智能对齐线）从不进入任何导出产物。
