@@ -76,9 +76,32 @@ object S {
     // 任务待办（阶段四）
     val tabTodo get() = pick("任务待办", "Tasks")
     val todoTitle get() = pick("任务待办", "Tasks")
-    val todoPlaceholder get() = pick("添加一项待办…", "Add a task…")
+    val todoGoal get() = pick("目标…", "Goal…")
+    val todoGoalLabel get() = pick("目标（必填）", "Goal (required)")
     val todoAdd get() = pick("添加", "Add")
     val todoEmpty get() = pick("暂无待办，添加第一项吧", "No tasks yet — add your first one")
+    val todoDelete get() = pick("删除", "Delete")
+
+    // 结构化待办：期限 / 计划 / 方法
+    val todoDeadline get() = pick("期限", "Deadline")
+    val todoNoDeadline get() = pick("无期限", "No deadline")
+    val todoToday get() = pick("今天", "Today")
+    val todoIn7 get() = pick("7 天后", "In 7 days")
+    val todoIn30 get() = pick("30 天后", "In 30 days")
+    val todoCustom get() = pick("自定义", "Custom")
+    val todoDateHint get() = pick("yyyy-MM-dd", "yyyy-MM-dd")
+    val todoDateInvalid get() = pick("日期格式无效（yyyy-MM-dd）", "Invalid date (yyyy-MM-dd)")
+    val todoPlan get() = pick("计划", "Plan")
+    val todoMethod get() = pick("方法", "Method")
+    val todoMethodHint get() = pick("做法 / 思路 / 策略…", "Approach / ideas / strategy…")
+    val todoAddStep get() = pick("添加步骤", "Add step")
+    val todoStepHint get() = pick("步骤内容…", "Step text…")
+    val todoEdit get() = pick("编辑", "Edit")
+    fun todoEditTitle(create: Boolean) = if (create) pick("新建待办", "New Task") else pick("编辑待办", "Edit Task")
+    fun todoDaysLeft(days: Long) = pick("剩 $days 天", "$days days left")
+    val todoDueToday get() = pick("今天截止", "Due today")
+    fun todoOverdue(days: Long) = pick("已逾期 $days 天", "$days days overdue")
+    fun todoPlanProgress(done: Int, total: Int) = pick("计划 $done/$total", "Plan $done/$total")
     val langButton get() = pick("EN", "中文")
 
     // 属性面板

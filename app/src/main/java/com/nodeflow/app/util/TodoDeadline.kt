@@ -1,0 +1,45 @@
+package com.nodeflow.app.util
+
+import java.time.LocalDate
+import java.time.temporal.ChronoUnit
+
+/** 期限状态（徽章配色用）：无期限 / 常规 / 临近（≤3 天）/ 今天截止 / 已逾期 */
+enum class DeadlineStatus { NONE, NORMAL, SOON, TODAY, OVERDUE }
+
+/** 倒计时派生数据：日期文本、剩余天数（负数为逾期）与状态 */
+data class DeadlineInfo(
+    val epochDay: Long?,
+    val dateText: String,
+    val daysRemaining: Long,
+    val status: DeadlineStatus,
+)
+
+/**
+ * 待办期限倒计时纯逻辑（世界无关、可单测）：
+ * 以系统本地日期（年-月-日）与截止日计算剩余天数——>0 剩余、=0 今天、<0 逾期。
+ * 未设期限返回 NONE（UI 留空或显示"无期限"，不报错）。
+ */
+object TodoDeadline {
+
+    /** 临近阈值：≤ 该天数视为 SOON */
+    const val SOON_DAYS = 3L
+
+    fun compute(deadlineEpochDay: Long?, today: LocalDate = LocalDate.now()): DeadlineInfo {
+        if (deadlineEpochDay == null) {
+            return DeadlineInfo(null, "", 0L, DeadlineStatus.NONE)
+        }
+        val deadline = LocalDate.ofEpochDay(deadlineEpochDay)
+        val days = ChronoUnit.DAYS.between(today, deadline)
+        val status = when {
+            days < 0L -> DeadlineStatus.OVERDUE
+            days == 0L -> DeadlineStatus.TODAY
+            days <= SOON_DAYS -> DeadlineStatus.SOON
+            else -> DeadlineStatus.NORMAL
+        }
+        return DeadlineInfo(deadlineEpochDay, deadline.toString(), days, status)
+    }
+
+    /** 解析 yyyy-MM-dd 自定义日期；非法返回 null */
+    fun parseDate(text: String): LocalDate? =
+        runCatching { LocalDate.parse(text.trim()) }.getOrNull()
+}

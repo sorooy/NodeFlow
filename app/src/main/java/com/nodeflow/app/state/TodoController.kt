@@ -3,13 +3,15 @@ package com.nodeflow.app.state
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import com.nodeflow.app.model.PlanStep
+import com.nodeflow.app.model.TodoDraft
 import com.nodeflow.app.model.TodoItem
 import com.nodeflow.app.storage.TodoRepository
 import java.util.UUID
 
 /**
- * 任务待办状态（阶段四）：列表加载 / 新增 / 勾选完成 / 删除，每次变更即时落盘。
- * 与图档编辑状态完全独立（不参与 isDirty / 历史栈 / JSON 图档格式）。
+ * 结构化任务待办状态（阶段四升级）：目标 / 期限 / 计划步骤 / 方法的加载与全部变更操作，
+ * 每次变更即时落盘；与图档编辑状态完全独立（不参与 isDirty / 历史栈 / 图档 JSON）。
  */
 class TodoController(private val repository: TodoRepository) {
 
@@ -20,18 +22,40 @@ class TodoController(private val repository: TodoRepository) {
         items = repository.load().sortedBy { it.createdAt }
     }
 
-    /** 新增待办：空白文本忽略；成功返回 true */
-    fun add(text: String): Boolean {
-        val trimmed = text.trim()
-        if (trimmed.isEmpty()) return false
+    /** 新增（目标必填非空白）；成功返回 true */
+    fun add(draft: TodoDraft): Boolean {
+        val title = draft.title.trim()
+        if (title.isEmpty()) return false
         items = items + TodoItem(
             id = UUID.randomUUID().toString(),
-            text = trimmed,
+            title = title,
+            deadlineEpochDay = draft.deadlineEpochDay,
+            planSteps = draft.planSteps,
+            method = draft.method,
             done = false,
             createdAt = System.currentTimeMillis(),
         )
         persist()
         return true
+    }
+
+    /** 编辑（目标必填非空白；blank 时忽略） */
+    fun update(id: String, draft: TodoDraft) {
+        val title = draft.title.trim()
+        if (title.isEmpty()) return
+        items = items.map { item ->
+            if (item.id == id) {
+                item.copy(
+                    title = title,
+                    deadlineEpochDay = draft.deadlineEpochDay,
+                    planSteps = draft.planSteps,
+                    method = draft.method,
+                )
+            } else {
+                item
+            }
+        }
+        persist()
     }
 
     fun toggle(id: String) {
@@ -41,6 +65,69 @@ class TodoController(private val repository: TodoRepository) {
 
     fun delete(id: String) {
         items = items.filterNot { it.id == id }
+        persist()
+    }
+
+    // ---- 计划步骤 ----
+
+    fun addStep(id: String, text: String) {
+        val trimmed = text.trim()
+        if (trimmed.isEmpty()) return
+        items = items.map { item ->
+            if (item.id == id) {
+                item.copy(
+                    planSteps = item.planSteps + PlanStep(
+                        id = UUID.randomUUID().toString(),
+                        text = trimmed,
+                        isDone = false,
+                    ),
+                )
+            } else {
+                item
+            }
+        }
+        persist()
+    }
+
+    fun toggleStep(id: String, stepId: String) {
+        items = items.map { item ->
+            if (item.id == id) {
+                item.copy(
+                    planSteps = item.planSteps.map { step ->
+                        if (step.id == stepId) step.copy(isDone = !step.isDone) else step
+                    },
+                )
+            } else {
+                item
+            }
+        }
+        persist()
+    }
+
+    fun deleteStep(id: String, stepId: String) {
+        items = items.map { item ->
+            if (item.id == id) {
+                item.copy(planSteps = item.planSteps.filterNot { it.id == stepId })
+            } else {
+                item
+            }
+        }
+        persist()
+    }
+
+    /** 调整步骤顺序（上移/下移一位） */
+    fun moveStep(id: String, stepId: String, up: Boolean) {
+        items = items.map { item ->
+            if (item.id != id) return@map item
+            val index = item.planSteps.indexOfFirst { it.id == stepId }
+            if (index < 0) return@map item
+            val target = if (up) index - 1 else index + 1
+            if (target !in item.planSteps.indices) return@map item
+            val mutable = item.planSteps.toMutableList()
+            val step = mutable.removeAt(index)
+            mutable.add(target, step)
+            item.copy(planSteps = mutable)
+        }
         persist()
     }
 
