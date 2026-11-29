@@ -161,6 +161,7 @@ fun TopToolBar(
     onExport: () -> Unit,
     onSelectTheme: (ThemeMode) -> Unit,
     onToggleLanguage: () -> Unit,
+    showActions: Boolean = true,
 ) {
     // targetSdk 36 强制 edge-to-edge：顶栏必须避让状态栏，否则点击会被系统栏拦截
     Surface(
@@ -246,35 +247,38 @@ fun TopToolBar(
                 }
             }
 
-            // 操作按钮行（设计稿对齐）：8 个按钮各占等宽单元格均匀铺满整行，竖线分隔历史组与内容操作组；
-            // 极端字体缩放下标签省略号兜底（单元格宽度固定，行永不溢出）
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 8.dp, vertical = 4.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                OpPillButton(R.drawable.ic_nf_undo, S.undo, onUndo, enabled = canUndo)
-                OpPillButton(R.drawable.ic_nf_redo, S.redo, onRedo, enabled = canRedo)
-                Box(
+            // 操作按钮行（设计稿对齐）：9 个按钮各占等宽单元格均匀铺满整行，竖线分隔历史组与内容操作组；
+            // 极端字体缩放下标签省略号兜底（单元格宽度固定，行永不溢出）。
+            // 仅「编辑器」页显示（showActions）：其他页签隐藏，释放垂直空间给列表/待办内容。
+            if (showActions) {
+                Row(
                     modifier = Modifier
-                        .padding(horizontal = 2.dp)
-                        .width(1.dp)
-                        .height(40.dp)
-                        .background(MaterialTheme.colorScheme.outlineVariant),
-                )
-                OpPillButton(
-                    iconRes = R.drawable.ic_nf_connect,
-                    label = if (isConnectionMode) S.connecting else S.connect,
-                    onClick = onToggleConnection,
-                    active = isConnectionMode,
-                )
-                OpPillButton(R.drawable.ic_nf_add, S.add, onAddNode)
-                OpPillButton(R.drawable.ic_nf_fit, S.fit, onFit)
-                OpPillButton(R.drawable.ic_nf_delete, S.clear, onClear)
-                OpPillButton(R.drawable.ic_nf_new, S.new, onNew)
-                OpPillButton(R.drawable.ic_nf_save, S.save, onSave, enabled = isDirty)
-                OpPillButton(R.drawable.ic_nf_export, S.export, onExport)
+                        .fillMaxWidth()
+                        .padding(horizontal = 8.dp, vertical = 4.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    OpPillButton(R.drawable.ic_nf_undo, S.undo, onUndo, enabled = canUndo)
+                    OpPillButton(R.drawable.ic_nf_redo, S.redo, onRedo, enabled = canRedo)
+                    Box(
+                        modifier = Modifier
+                            .padding(horizontal = 2.dp)
+                            .width(1.dp)
+                            .height(40.dp)
+                            .background(MaterialTheme.colorScheme.outlineVariant),
+                    )
+                    OpPillButton(
+                        iconRes = R.drawable.ic_nf_connect,
+                        label = if (isConnectionMode) S.connecting else S.connect,
+                        onClick = onToggleConnection,
+                        active = isConnectionMode,
+                    )
+                    OpPillButton(R.drawable.ic_nf_add, S.add, onAddNode)
+                    OpPillButton(R.drawable.ic_nf_fit, S.fit, onFit)
+                    OpPillButton(R.drawable.ic_nf_delete, S.clear, onClear)
+                    OpPillButton(R.drawable.ic_nf_new, S.new, onNew)
+                    OpPillButton(R.drawable.ic_nf_save, S.save, onSave, enabled = isDirty)
+                    OpPillButton(R.drawable.ic_nf_export, S.export, onExport)
+                }
             }
         }
     }

@@ -271,6 +271,8 @@ private fun NodeFlowApp(
                 onExport = { showExportDialog = true },
                 onSelectTheme = onSelectTheme,
                 onToggleLanguage = { AppLang.toggle(context) },
+                // 画布编辑工具栏仅在「编辑器」页显示；其他页签隐藏以释放垂直空间
+                showActions = selectedTab == BottomTab.EDITOR,
             )
         },
         bottomBar = {
