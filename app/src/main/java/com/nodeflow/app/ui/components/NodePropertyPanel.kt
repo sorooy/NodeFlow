@@ -109,15 +109,15 @@ fun NodePropertyPanel(
                     modifier = Modifier.width(48.dp),
                 )
                 AlignChip(
-                    label = S.alignCenter,
-                    selected = node.textAlignment == TextAlignment.CENTER,
-                    onClick = { state.setTextAlignment(node.id, TextAlignment.CENTER) },
-                )
-                Spacer(Modifier.width(8.dp))
-                AlignChip(
                     label = S.alignTopLeft,
                     selected = node.textAlignment == TextAlignment.TOP_LEFT,
                     onClick = { state.setTextAlignment(node.id, TextAlignment.TOP_LEFT) },
+                )
+                Spacer(Modifier.width(8.dp))
+                AlignChip(
+                    label = S.alignCenter,
+                    selected = node.textAlignment == TextAlignment.CENTER,
+                    onClick = { state.setTextAlignment(node.id, TextAlignment.CENTER) },
                 )
             }
 
@@ -318,7 +318,7 @@ private fun shapeLabel(shape: NodeShape): String = when (shape) {
     NodeShape.PILL -> S.shapePill()
 }
 
-/** 对齐选项胶囊（居中 / 左上 并排直接选择；选中态 primaryContainer，主题 Token 全适配） */
+/** 对齐选项胶囊（左上 / 居中 并排直接选择；选中态 primary 实底，主题 Token 全适配） */
 @Composable
 private fun AlignChip(
     label: String,
