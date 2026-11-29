@@ -7,7 +7,6 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import com.nodeflow.app.model.DiagramTemplates
-import com.nodeflow.app.ui.AppLang
 import com.nodeflow.app.ui.S
 
 /**

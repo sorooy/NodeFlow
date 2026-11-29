@@ -18,7 +18,9 @@ import com.nodeflow.app.model.NodeShape
 import com.nodeflow.app.model.TextAlignment
 import com.nodeflow.app.model.ViewportState
 import com.nodeflow.app.ui.theme.NodeStyleColors
-import com.nodeflow.app.util.CoordinateTransformer/** 文本内边距（屏幕 dp），不随缩放变化，保证任意倍率下可读 */
+import com.nodeflow.app.util.CoordinateTransformer
+
+/** 文本内边距（屏幕 dp），不随缩放变化，保证任意倍率下可读 */
 private val TextPaddingDp = 8.dp
 
 /** 节点文本字号（屏幕 sp），不随缩放变化 */

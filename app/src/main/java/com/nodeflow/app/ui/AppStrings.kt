@@ -207,7 +207,6 @@ object S {
     val exportedPng get() = pick("已导出 PNG", "PNG exported")
     val exportedSvg get() = pick("已导出 SVG", "SVG exported")
     val exportedJson get() = pick("已导出 JSON", "JSON exported")
-    val exportReadFailed get() = pick("图档读取失败", "Failed to read diagram")
     val exportEmpty get() = pick("画布为空，暂无可导出内容", "Canvas is empty, nothing to export")
     fun exportWriteFailed(reason: String) = pick("导出失败：$reason", "Export failed: $reason")
     val importedJson get() = pick("已导入 JSON", "JSON imported")

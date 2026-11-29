@@ -4,8 +4,6 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
 import com.nodeflow.app.model.Diagram
-import com.nodeflow.app.model.FlowEdge
-import com.nodeflow.app.model.FlowNode
 import com.nodeflow.app.model.NodeShape
 import com.nodeflow.app.model.TextAlignment
 import com.nodeflow.app.model.ViewportState

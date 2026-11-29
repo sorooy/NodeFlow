@@ -22,7 +22,6 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.List
-import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -49,7 +48,6 @@ import androidx.compose.ui.unit.dp
 import com.nodeflow.app.R
 import com.nodeflow.app.model.SavedFileItem
 import com.nodeflow.app.state.EditorController
-import com.nodeflow.app.state.EditorState
 import com.nodeflow.app.state.ExportResult
 import com.nodeflow.app.state.RenameResult
 import com.nodeflow.app.ui.AppLang

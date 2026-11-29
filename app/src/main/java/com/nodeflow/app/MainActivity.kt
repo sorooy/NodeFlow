@@ -25,19 +25,13 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.core.view.WindowCompat
-import com.nodeflow.app.canvas.DiagramExportRenderer
-import com.nodeflow.app.canvas.SvgExporter
-import com.nodeflow.app.model.Diagram
 import com.nodeflow.app.model.DiagramTemplates
 import com.nodeflow.app.state.EditorController
 import com.nodeflow.app.state.EditorState
 import com.nodeflow.app.state.ExportResult
 import com.nodeflow.app.state.TodoController
-import com.nodeflow.app.storage.DiagramJson
 import com.nodeflow.app.storage.DiagramRepository
 import com.nodeflow.app.storage.TodoRepository
-import com.nodeflow.app.storage.PngExportWriter
-import com.nodeflow.app.storage.TextExportWriter
 import com.nodeflow.app.ui.AppLang
 import com.nodeflow.app.ui.AppCanvasBackground
 import com.nodeflow.app.ui.AppTheme
@@ -58,8 +52,6 @@ import com.nodeflow.app.ui.theme.NodeFlowThemeDefaults
 import com.nodeflow.app.ui.theme.ThemeMode
 import com.nodeflow.app.ui.theme.resolveDark
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
-import kotlinx.coroutines.withContext
 
 /** 触发未保存确认后、确认完成前待执行的动作（PRD §3） */
 private enum class PendingUnsavedAction { CLEAR, NEW_DRAFT, TEMPLATES, IMPORT_JSON, EXIT }

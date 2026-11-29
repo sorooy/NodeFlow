@@ -97,10 +97,6 @@ class EditorController(
     suspend fun loadThumbnail(id: String): ImageBitmap? =
         withContext(Dispatchers.IO) { repository.loadThumbnail(id) }
 
-    /** 读取图档原始数据（导出渲染用） */
-    suspend fun readDiagram(id: String): Diagram? =
-        withContext(Dispatchers.IO) { repository.load(id) }
-
     /** 打开图档：恢复画布并绑定文件 */
     suspend fun load(item: SavedFileItem): Boolean = withContext(Dispatchers.IO) {
         val diagram = repository.load(item.id) ?: return@withContext false

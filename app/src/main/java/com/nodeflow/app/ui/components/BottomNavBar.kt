@@ -20,7 +20,7 @@ enum class BottomTab {
 
 /**
  * 底部导航（阶段四三页签）：紫色底 + 选中胶囊指示器，
- * 图标使用项目矢量资源 ic_nf_editor / ic_nf_saved / ic_nf_todo（单色，随主题 tint 着色）。
+ * 图标使用项目矢量资源 ic_nf_home / ic_nf_saved / ic_nf_todo（单色，随主题 tint 着色）。
  */
 @Composable
 fun BottomNavBar(

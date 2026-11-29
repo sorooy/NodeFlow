@@ -134,22 +134,6 @@ class TodoController(private val repository: TodoRepository) {
         persist()
     }
 
-    /** 调整步骤顺序（上移/下移一位） */
-    fun moveStep(id: String, stepId: String, up: Boolean) {
-        items = items.map { item ->
-            if (item.id != id) return@map item
-            val index = item.planSteps.indexOfFirst { it.id == stepId }
-            if (index < 0) return@map item
-            val target = if (up) index - 1 else index + 1
-            if (target !in item.planSteps.indices) return@map item
-            val mutable = item.planSteps.toMutableList()
-            val step = mutable.removeAt(index)
-            mutable.add(target, step)
-            item.copy(planSteps = mutable)
-        }
-        persist()
-    }
-
     private fun persist() {
         runCatching { repository.save(items) }
             .onFailure { android.util.Log.w(TAG, "save todos failed: ${it.message}") }

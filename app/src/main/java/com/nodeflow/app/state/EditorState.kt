@@ -16,7 +16,6 @@ import com.nodeflow.app.model.TextAlignment
 import com.nodeflow.app.model.ViewportState
 import com.nodeflow.app.util.CoordinateTransformer
 import kotlin.math.abs
-import kotlin.math.hypot
 import java.util.UUID
 
 /** 历史记录/已保存基线共用的内容快照（视口为视图状态，不参与历史，架构 §6） */
@@ -544,11 +543,6 @@ class EditorState {
         return true
     }
 
-    fun clearEdgeSelection() {
-        selectedEdgeId = null
-        edgeEditRequest = null
-    }
-
     /** 属性面板「编辑文本」：打开当前选中节点的编辑弹窗 */
     fun openNodeEditor() {
         selectedNodeId?.let { nodeEditTargetId = it }
@@ -632,16 +626,6 @@ class EditorState {
     /** 「切换形状」：按 SHAPE_CYCLE 循环（圆角矩形→矩形→菱形→胶囊） */
     fun cycleNodeShape(id: String) =
         applyNodeEdit(id) { it.copy(shape = FlowNode.nextShape(it.shape)) }
-
-    /** 文本对齐双态互切（居中 ⇄ 左上），入历史栈并联动待保存点 */
-    fun cycleTextAlignment(id: String) = applyNodeEdit(id) { node ->
-        val next = if (node.textAlignment == TextAlignment.CENTER) {
-            TextAlignment.TOP_LEFT
-        } else {
-            TextAlignment.CENTER
-        }
-        node.copy(textAlignment = next)
-    }
 
     /** 直接设置文本对齐（面板双选项按钮）；无实际变化不入栈 */
     fun setTextAlignment(id: String, alignment: TextAlignment) =
