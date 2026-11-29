@@ -32,8 +32,10 @@ import com.nodeflow.app.model.DiagramTemplates
 import com.nodeflow.app.state.EditorController
 import com.nodeflow.app.state.EditorState
 import com.nodeflow.app.state.ExportResult
+import com.nodeflow.app.state.TodoController
 import com.nodeflow.app.storage.DiagramJson
 import com.nodeflow.app.storage.DiagramRepository
+import com.nodeflow.app.storage.TodoRepository
 import com.nodeflow.app.storage.PngExportWriter
 import com.nodeflow.app.storage.TextExportWriter
 import com.nodeflow.app.ui.AppLang
@@ -50,6 +52,7 @@ import com.nodeflow.app.ui.components.TopToolBar
 import com.nodeflow.app.ui.components.UnsavedChangesDialog
 import com.nodeflow.app.ui.screens.EditorScreen
 import com.nodeflow.app.ui.screens.SavedListScreen
+import com.nodeflow.app.ui.screens.TodoScreen
 import com.nodeflow.app.ui.theme.NodeFlowTheme
 import com.nodeflow.app.ui.theme.NodeFlowThemeDefaults
 import com.nodeflow.app.ui.theme.ThemeMode
@@ -110,6 +113,9 @@ private fun NodeFlowApp(
     val canvasColors = NodeFlowThemeDefaults.colors
     val controller = remember(canvasColors) {
         EditorController(editorState, repository, canvasColors)
+    }
+    val todoController = remember {
+        TodoController(TodoRepository(context.filesDir)).also { it.load() }
     }
     val scope = rememberCoroutineScope()
 
@@ -282,6 +288,7 @@ private fun NodeFlowApp(
                     controller = controller,
                     onOpenDiagram = { onTabSelected(BottomTab.EDITOR) },
                 )
+                BottomTab.TODO -> TodoScreen(controller = todoController)
             }
         }
     }

@@ -72,6 +72,13 @@ object S {
     val settingsCanvasBg get() = pick("画布背景", "Canvas Background")
     val canvasBgDots get() = pick("点阵", "Dots")
     val canvasBgPlain get() = pick("纯白", "Plain")
+
+    // 任务待办（阶段四）
+    val tabTodo get() = pick("任务待办", "Tasks")
+    val todoTitle get() = pick("任务待办", "Tasks")
+    val todoPlaceholder get() = pick("添加一项待办…", "Add a task…")
+    val todoAdd get() = pick("添加", "Add")
+    val todoEmpty get() = pick("暂无待办，添加第一项吧", "No tasks yet — add your first one")
     val langButton get() = pick("EN", "中文")
 
     // 属性面板
