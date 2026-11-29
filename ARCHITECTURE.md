@@ -4,7 +4,7 @@
 - **应用标识：** `NodeFlow`（建议包名 `com.nodeflow.app`）
 - **开发语言与 UI 框架：** Kotlin + Jetpack Compose（适配 Android 平板大屏、多手势与主题切换）。
 - **私有存储层：** 所有图表数据（JSON）、缩略图及元数据均保存在应用私有目录（`context.filesDir/nodeflow_diagrams/`），不依赖外部公共目录与网络同步。
-- **导出层：** 将图表内容渲染至离屏 `Canvas` / `Bitmap` 并编码输出图片（PNG），供分享或导出使用。
+- **导出层：** 将图表内容渲染至离屏 `Canvas` / `Bitmap` 并编码输出图片（PNG）、由 `SvgExporter` 生成矢量文件（SVG），或序列化 `DiagramJson`（JSON）——三者共用画布渲染/几何规则，供分享或导出使用。
 
 ## 2. 目录结构
 ```text
@@ -14,7 +14,7 @@ app/src/main/java/com/nodeflow/app/
 ├── state/                       # 编辑器状态（isDirty/历史栈/连线选中）、导出编排（EditorController）、任务待办（TodoController）
 ├── canvas/                      # 点阵画布、节点/连线渲染器、连线几何（EdgeGeometry）、智能对齐（SmartGuides）、自动排版与导出绘制
 ├── ui/
-│   ├── components/              # 顶部工具栏（9 键胶囊/待保存点）、底部导航栏、属性面板、各类确认/编辑弹窗
+│   ├── components/              # 顶部工具栏（8 键胶囊/待保存点/⋮ 菜单）、底部导航栏（三页签）、属性面板、各类确认/编辑弹窗
 │   ├── screens/                 # 编辑器页（含连线引导胶囊）、已保存文件列表页、任务待办页
 │   ├── AppStrings.kt            # 双语字符串表（S）与语言状态（AppLang）
 │   ├── AppTheme.kt              # 四档主题状态与持久化（SharedPreferences）
@@ -104,7 +104,7 @@ data class TodoDraft(title, deadlineEpochDay: Long?, planSteps: List<PlanStep>, 
 - **节点辅助对齐线（Smart Guides，阶段四）：** 纯几何计算封装于 `canvas/SmartGuides`（无 Compose 依赖）：拖拽节点取左/水平中/右与上/垂直中/下三条候选线，与其余静止节点对应线比对，差值 ≤6dp（`SNAP_THRESHOLD_DP`，世界坐标系）即输出该轴轻吸附偏移（x/y 独立判定）；吸附生效时生成贯穿「移动节点 ∪ 全部对齐节点」包围盒、两端各延伸 24dp 的辅助线段。候选位置基于「拖拽起点 + 累计原始位移」（吸附只校正落点），保证手指越出阈值即平滑脱离、不黏线。状态：`EditorState.dragGuides`（瞬态 Compose State，不入 Diagram/历史/JSON）；清理钩子覆盖 `commitNodeDrag`（抬手）/`discardNodeDrag`（未位移抬起、切双指）/`clearForNewDraft`/`restoreFromDiagram`/`restoreUnbound`。渲染：FlowCanvas 于节点/连线层之上绘制 1.5dp 虚线（`smartGuide` 语义 Token，浅 `#7C3AED`/深 `#D0BCFF`）——对齐列常与节点边缘/中心重合，垫在下层会被节点填充完全遮挡，置顶绘制为设计工具标准做法。历史与导出零侵入：吸附只影响最终落点（每手势仍一条快照），PNG/SVG/缩略图/JSON 不含辅助线。
 - **连线几何与选中编辑（阶段四）：** 路由几何封装于 `canvas/EdgeGeometry`（纯函数）：轴向自适应侧锚（|dx|≥|dy| 走左右边中点，否则上下边中点）+ 三次贝塞尔曲线（控制点沿锚出轴延伸 45%），末端切线 = P3−C2 供箭头对齐节点边缘，标签锚点 = 曲线 t=0.5；画布 `EdgeRenderer` 与 `SvgExporter` 共用同一几何（PNG/缩略图复用 `drawEdge`）。选中编辑：`EditorState.selectedEdgeId` / `edgeEditRequest` 驱动高亮与编辑弹窗（标签再编辑 + 删除连线，均入历史栈）；命中优先级「标签胶囊矩形 → 节点 → 连线曲线（12dp 容差采样）」——标签为小目标且可能叠在节点矩形内故优先；清理钩子覆盖清场/载入/历史跳转校验/删节点级联。连接模式：顶栏 active 胶囊 + 画布顶部引导胶囊（`EditorScreen`，文案随 `pendingEdgeSourceId` 切换）+ 节点四边中点锚点圆圈与起点光环（`drawNode` 的 `showAnchors`，仅画布层、导出不含）。
 - **「新建」状态闭环（阶段四）：** 工具栏「新建」在 `isDirty` 时先经未保存确认（`PendingUnsavedAction.NEW_DRAFT`）：「保存并新建」= 先走保存/首次命名流程再执行新建，「放弃更改」= 直接新建，「取消」= 零副作用；动作本身复用 `clearForNewDraft`（清空节点连线、解绑 `activeFileId/activeFileName`、重置视口/历史栈/选中/拖拽/辅助线状态），与「清除」共用同一清场管线、仅语义（解绑文件）不同。
-- **画布工具栏可见性（阶段四）：** 顶栏第二行画布编辑工具栏（`撤销 重做 │ 连接 添加 适应 清除 新建 保存 导出`）经 `TopToolBar(showActions)` 仅在底部导航处于「编辑器」时渲染；「已保存」/「任务待办」页签隐藏该行（Scaffold topBar 高度自动收缩、内容区经 innerPadding 舒展），顶栏第一行（标题/待保存点/⋮/语言/主题）三页签常驻可用；工具栏启用态（撤销/重做栈、isDirty、连接中高亮）由 `EditorState` 派生，切回编辑器天然恢复，无状态迁移。
+- **画布工具栏可见性（阶段四）：** 顶栏第二行画布编辑工具栏（`撤销 重做 │ 连接 添加 适应 清除 新建 保存`，8 键；「导出」已移入 ⋮ 溢出菜单）经 `TopToolBar(showActions)` 仅在底部导航处于「编辑器」时渲染；「已保存」/「任务待办」页签隐藏该行（Scaffold topBar 高度自动收缩、内容区经 innerPadding 舒展），顶栏第一行（标题/待保存点/⋮）三页签常驻可用；工具栏启用态（撤销/重做栈、isDirty、连接中高亮）由 `EditorState` 派生，切回编辑器天然恢复，无状态迁移。
 - **任务待办（阶段四，结构化升级）：** 底部导航第三页签，围绕「目标 / 期限 / 计划 / 方法」组织。`state/TodoController`（`items` Compose State）承载全部操作——新增/编辑（目标必填）、完成切换、删除、计划步骤增删勾选与 ↑↓ 排序；每次变更经 `storage/TodoRepository` 即时落盘 `filesDir/nodeflow_todos.json`（**version 2**，org.json；v1 读取兼容：`title` 缺省回退旧 `text` 字段，旧条目零丢失，首次保存自动升级）。期限以 `deadlineEpochDay`（本地日期天粒度、跨时区稳定）存储，倒计时由 `util/TodoDeadline` 纯函数计算（`剩 N 天` / `今天截止` / `已逾期 N 天`，≤3 天标记 SOON；未设期限 NONE 不报错）。UI：一级卡片聚焦目标 + 期限徽章（配色随状态与主题：逾期 errorContainer / 今天 primaryContainer / 临近 secondaryContainer / 常规 surfaceVariant）+ 计划进度与方法标识；展开区支持步骤勾选/内联删除/内联添加与方法预览；完整编辑弹窗（期限快捷档位 今天/7 天后/30 天后 + 自定义 yyyy-MM-dd 校验 + 清除、步骤排序、方法多行）。**排序视图**：`TodoSortMode`（默认创建顺序 / 按期限倒计时短→长）——`util/TodoDeadline.sortByDeadlineAscending` 纯函数稳定排序（有期限在前→`deadlineEpochDay` 升序≡剩余天数升序、逾期自然最前→同期限按 `createdAt` 稳定兜底，无期限统一最后），派生列表不回写存储与 JSON。与图档编辑状态完全独立（不入 isDirty/历史/导出）。
 - **边界：** `storage/` 只碰磁盘、不持有编辑状态；UI 层不直接调用 `storage/`；`canvas/` 不依赖 Compose 页面组件。
 
