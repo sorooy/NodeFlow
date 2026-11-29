@@ -11,7 +11,9 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
+import com.nodeflow.app.canvas.NodeAutoSize
 import com.nodeflow.app.state.EditorState
 import com.nodeflow.app.ui.S
 import com.nodeflow.app.ui.theme.NodeFlowThemeDefaults
@@ -26,6 +28,7 @@ fun NodeEditDialog(state: EditorState) {
     val node = state.nodes.firstOrNull { it.id == targetId } ?: return
     var text by remember(targetId, node.text) { mutableStateOf(node.text) }
     val colors = NodeFlowThemeDefaults.colors
+    val density = LocalDensity.current
 
     AlertDialog(
         onDismissRequest = { state.cancelNodeEdit() },
@@ -42,7 +45,18 @@ fun NodeEditDialog(state: EditorState) {
             )
         },
         confirmButton = {
-            TextButton(onClick = { state.confirmNodeEdit(text) }) { Text(S.ok) }
+            TextButton(
+                onClick = {
+                    // 文本自适应：按内容测量所需高度（宽度保持用户设定），与渲染同源
+                    val fitted = NodeAutoSize.requiredHeightDp(
+                        node = node,
+                        text = text,
+                        density = density.density,
+                        fontScale = density.fontScale,
+                    )
+                    state.confirmNodeEdit(text, fitted)
+                },
+            ) { Text(S.ok) }
         },
         dismissButton = {
             Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {

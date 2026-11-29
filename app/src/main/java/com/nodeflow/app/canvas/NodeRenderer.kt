@@ -145,9 +145,10 @@ fun DrawScope.drawNode(
         }
     }
 
-    // 居中/左上文本：多行布局（保留 \n、按宽度换行）；按形状计算安全内边距保证左上起笔不压边框
+    // 居中/左上文本：多行布局（保留 \n、按宽度换行）；字号与内边距随画布缩放（世界 dp），
+    // 与 SVG（14 世界单位）及导出渲染统一，保证任意缩放下排版一致
     if (node.text.isNotBlank()) {
-        val paddingPx = TextPaddingDp.toPx()
+        val paddingPx = TextPaddingDp.toPx() * viewport.scale
         val insetX = when (node.shape) {
             NodeShape.DIAMOND -> w * 0.12f
             NodeShape.PILL -> h * 0.28f
@@ -158,7 +159,7 @@ fun DrawScope.drawNode(
             else -> paddingPx
         }
         val maxWidthPx = (w - insetX * 2f).toInt().coerceAtLeast(1)
-        val paint = CanvasText.textPaint(style.text, NodeTextFontSize.toPx())
+        val paint = CanvasText.textPaint(style.text, NodeTextFontSize.toPx() * viewport.scale)
         val (layout, textX, textY) = when (node.textAlignment) {
             TextAlignment.TOP_LEFT -> {
                 val layout = CanvasText.layout(node.text, paint, maxWidthPx, android.text.Layout.Alignment.ALIGN_NORMAL)

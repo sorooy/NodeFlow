@@ -384,11 +384,18 @@ class EditorState {
         dragGuides = snap.overlay.takeIf { !it.isEmpty }
     }
 
-    fun updateNodeText(id: String, text: String) {
+    /**
+     * 修改节点文本；[autoHeight] 非空时同步写入自适应高度（同一快照，一次撤销回退）。
+     * 文本与高度均无变化时不入历史栈。
+     */
+    fun updateNodeText(id: String, text: String, autoHeight: Float? = null) {
         val node = nodes.firstOrNull { it.id == id } ?: return
-        if (node.text == text) return
+        val newHeight = autoHeight ?: node.height
+        if (node.text == text && node.height == newHeight) return
         recordHistory()
-        nodes = nodes.map { if (it.id == id) it.copy(text = text) else it }
+        nodes = nodes.map {
+            if (it.id == id) it.copy(text = text, height = newHeight) else it
+        }
     }
 
     /** 删除节点并级联删除关联连线（可撤销恢复） */
@@ -548,8 +555,8 @@ class EditorState {
         selectedNodeId?.let { nodeEditTargetId = it }
     }
 
-    fun confirmNodeEdit(text: String) {
-        nodeEditTargetId?.let { updateNodeText(it, text) }
+    fun confirmNodeEdit(text: String, autoHeight: Float? = null) {
+        nodeEditTargetId?.let { updateNodeText(it, text, autoHeight) }
         nodeEditTargetId = null
     }
 
