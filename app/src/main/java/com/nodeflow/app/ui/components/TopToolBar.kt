@@ -77,7 +77,7 @@ private fun RowScope.OpPillButton(
                     },
                 )
                 .clickable(enabled = enabled) { onClick() }
-                .padding(horizontal = 6.dp, vertical = 6.dp),
+                .padding(horizontal = 4.dp, vertical = 6.dp),
             contentAlignment = Alignment.Center,
         ) {
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
@@ -153,6 +153,7 @@ fun TopToolBar(
     onSettings: () -> Unit,
     onFit: () -> Unit,
     onClear: () -> Unit,
+    onNew: () -> Unit,
     onSave: () -> Unit,
     onExport: () -> Unit,
     onToggleTheme: () -> Unit,
@@ -239,6 +240,7 @@ fun TopToolBar(
                 OpPillButton(R.drawable.ic_nf_add, S.add, onAddNode)
                 OpPillButton(R.drawable.ic_nf_fit, S.fit, onFit)
                 OpPillButton(R.drawable.ic_nf_delete, S.clear, onClear)
+                OpPillButton(R.drawable.ic_nf_new, S.new, onNew)
                 OpPillButton(R.drawable.ic_nf_save, S.save, onSave, enabled = isDirty)
                 OpPillButton(R.drawable.ic_nf_export, S.export, onExport)
             }

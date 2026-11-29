@@ -59,6 +59,7 @@ object S {
     val settings get() = pick("偏好设置", "Preferences")
     val more get() = pick("更多", "More")
     val fit get() = pick("适应", "Fit")
+    val new get() = pick("新建", "New")
     val clear get() = pick("清除", "Clear")
     val export get() = pick("导出", "Export")
     val themeDark get() = pick("深色", "Dark")

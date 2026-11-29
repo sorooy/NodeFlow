@@ -54,7 +54,7 @@ import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withContext
 
 /** 触发未保存确认后、确认完成前待执行的动作（PRD §3） */
-private enum class PendingUnsavedAction { CLEAR, TEMPLATES, IMPORT_JSON, EXIT }
+private enum class PendingUnsavedAction { CLEAR, NEW_DRAFT, TEMPLATES, IMPORT_JSON, EXIT }
 
 /**
  * NodeFlow 入口：主题挂载、底部导航与页面切换、保存与未保存确认编排。
@@ -175,6 +175,7 @@ private fun NodeFlowApp(
     fun runPendingAction(action: PendingUnsavedAction?) {
         when (action) {
             PendingUnsavedAction.CLEAR -> controller.clearCanvas()
+            PendingUnsavedAction.NEW_DRAFT -> controller.clearCanvas() // 新建=清空并解绑文件，回到未命名新草稿
             PendingUnsavedAction.TEMPLATES -> showTemplateDialog = true
             PendingUnsavedAction.IMPORT_JSON -> importJsonLauncher.launch(
                 arrayOf("application/json", "text/plain", "text/*"),
@@ -224,6 +225,13 @@ private fun NodeFlowApp(
                 onClear = {
                     if (editorState.isDirty) {
                         pendingAction = PendingUnsavedAction.CLEAR
+                    } else {
+                        controller.clearCanvas()
+                    }
+                },
+                onNew = {
+                    if (editorState.isDirty) {
+                        pendingAction = PendingUnsavedAction.NEW_DRAFT
                     } else {
                         controller.clearCanvas()
                     }
