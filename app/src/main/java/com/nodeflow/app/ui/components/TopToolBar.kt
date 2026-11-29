@@ -16,7 +16,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -25,7 +24,6 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -43,7 +41,6 @@ import androidx.compose.ui.unit.sp
 import com.nodeflow.app.R
 import com.nodeflow.app.ui.S
 import com.nodeflow.app.ui.theme.NodeFlowThemeDefaults
-import com.nodeflow.app.ui.theme.ThemeMode
 
 /**
  * 顶栏操作胶囊按钮（设计稿 NodeFlow.ai 规格）：白底圆角胶囊，图标在上、两字标签在下。
@@ -135,8 +132,9 @@ private fun MoreMenu(
 
 /**
  * 顶部主工具栏（两行结构，避免窄屏截断）：
- * 第一行：应用标识/文档标题 + 待保存点（保存入口）+ 更多菜单 + 右上角快捷开关（主题/语言，PRD §2）；
- * 第二行：操作按钮横排（撤销/重做/保存/添加/连接/适应/清除/导出），紧凑内边距下竖屏完整排布。
+ * 第一行：应用标识/文档标题 + 待保存点（保存入口）+ ⋮ 更多菜单
+ *（语言/主题入口统一收拢至 ⋮ → 偏好设置，PRD §2）；
+ * 第二行：画布操作按钮横排（仅编辑器页显示，见 showActions）。
  */
 @Composable
 fun TopToolBar(
@@ -145,8 +143,6 @@ fun TopToolBar(
     canUndo: Boolean,
     canRedo: Boolean,
     isConnectionMode: Boolean,
-    themeMode: ThemeMode,
-    resolvedDark: Boolean,
     onUndo: () -> Unit,
     onRedo: () -> Unit,
     onAddNode: () -> Unit,
@@ -159,8 +155,6 @@ fun TopToolBar(
     onNew: () -> Unit,
     onSave: () -> Unit,
     onExport: () -> Unit,
-    onSelectTheme: (ThemeMode) -> Unit,
-    onToggleLanguage: () -> Unit,
     showActions: Boolean = true,
 ) {
     // targetSdk 36 强制 edge-to-edge：顶栏必须避让状态栏，否则点击会被系统栏拦截
@@ -204,47 +198,6 @@ fun TopToolBar(
                     onTemplates = onTemplates,
                     onSettings = onSettings,
                 )
-                TextButton(onClick = onToggleLanguage) { Text(S.langButton) }
-                // 四档主题菜单：日/月图标随解析后深浅显示，下拉选择 系统/亮色/暗色/紫色
-                Box {
-                    var themeMenuOpen by remember { mutableStateOf(false) }
-                    IconButton(onClick = { themeMenuOpen = true }) {
-                        Icon(
-                            painter = painterResource(
-                                if (resolvedDark) R.drawable.ic_nf_sun else R.drawable.ic_nf_moon,
-                            ),
-                            contentDescription = S.settingsTheme,
-                            tint = MaterialTheme.colorScheme.primary,
-                        )
-                    }
-                    DropdownMenu(expanded = themeMenuOpen, onDismissRequest = { themeMenuOpen = false }) {
-                        listOf(
-                            ThemeMode.SYSTEM to S.themeSystem,
-                            ThemeMode.LIGHT to S.themeLightMode,
-                            ThemeMode.DARK to S.themeDarkMode,
-                            ThemeMode.PURPLE to S.themePurple,
-                        ).forEach { (mode, label) ->
-                            DropdownMenuItem(
-                                text = { Text(label) },
-                                onClick = {
-                                    themeMenuOpen = false
-                                    onSelectTheme(mode)
-                                },
-                                trailingIcon = if (mode == themeMode) {
-                                    {
-                                        Icon(
-                                            imageVector = Icons.Filled.Check,
-                                            contentDescription = null,
-                                            tint = MaterialTheme.colorScheme.primary,
-                                        )
-                                    }
-                                } else {
-                                    null
-                                },
-                            )
-                        }
-                    }
-                }
             }
 
             // 操作按钮行（设计稿对齐）：9 个按钮各占等宽单元格均匀铺满整行，竖线分隔历史组与内容操作组；

@@ -102,7 +102,6 @@ object S {
     val todoDueToday get() = pick("今天截止", "Due today")
     fun todoOverdue(days: Long) = pick("已逾期 $days 天", "$days days overdue")
     fun todoPlanProgress(done: Int, total: Int) = pick("计划 $done/$total", "Plan $done/$total")
-    val langButton get() = pick("EN", "中文")
 
     // 属性面板
     val panelFill get() = pick("填充", "Fill")
