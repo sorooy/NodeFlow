@@ -66,18 +66,23 @@ fun DrawScope.drawNode(
         isConnectionSource -> connectionSourceColor
         else -> style.border
     }
-    val borderWidth = if (isSelected || isConnectionSource) 2.5f.dp else 1.5f.dp
+    // 边框粗细随画布缩放（世界 dp），1px 保底避免极小倍率下消失
+    val borderWidthPx = ((if (isSelected || isConnectionSource) 2.5f.dp else 1.5f.dp).toPx() * viewport.scale)
+        .coerceAtLeast(1f)
 
     when (node.shape) {
         NodeShape.DIAMOND -> {
             val shapePath = diamondPath(rect)
             drawPath(shapePath, color = style.fill)
-            drawPath(shapePath, color = borderColor, style = Stroke(width = borderWidth.toPx()))
+            drawPath(shapePath, color = borderColor, style = Stroke(width = borderWidthPx))
             if (isConnectionSource) {
+                val haloOffset = (SourceHaloOffsetDp.toPx() * viewport.scale).coerceAtLeast(1f)
                 drawPath(
-                    diamondPath(inflate(rect, SourceHaloOffsetDp.toPx())),
+                    diamondPath(inflate(rect, haloOffset)),
                     color = connectionSourceColor.copy(alpha = 0.30f),
-                    style = Stroke(width = SourceHaloWidthDp.toPx()),
+                    style = Stroke(
+                        width = (SourceHaloWidthDp.toPx() * viewport.scale).coerceAtLeast(1f),
+                    ),
                 )
             }
         }
@@ -87,9 +92,9 @@ fun DrawScope.drawNode(
                 color = borderColor,
                 topLeft = rect.topLeft,
                 size = rect.size,
-                style = Stroke(width = borderWidth.toPx()),
+                style = Stroke(width = borderWidthPx),
             )
-            if (isConnectionSource) drawHalo(rect, connectionSourceColor)
+            if (isConnectionSource) drawHalo(rect, connectionSourceColor, viewport.scale)
         }
         NodeShape.PILL -> {
             // 胶囊：圆角半径 = 高度一半
@@ -105,9 +110,9 @@ fun DrawScope.drawNode(
                 topLeft = rect.topLeft,
                 size = rect.size,
                 cornerRadius = CornerRadius(corner, corner),
-                style = Stroke(width = borderWidth.toPx()),
+                style = Stroke(width = borderWidthPx),
             )
-            if (isConnectionSource) drawHalo(rect, connectionSourceColor)
+            if (isConnectionSource) drawHalo(rect, connectionSourceColor, viewport.scale)
         }
         NodeShape.ROUNDED_RECTANGLE -> {
             // 圆角半径随节点缩放（世界 10dp），但不小于 4px 保证可辨识
@@ -124,15 +129,15 @@ fun DrawScope.drawNode(
                 topLeft = rect.topLeft,
                 size = rect.size,
                 cornerRadius = CornerRadius(corner, corner),
-                style = Stroke(width = borderWidth.toPx()),
+                style = Stroke(width = borderWidthPx),
             )
-            if (isConnectionSource) drawHalo(rect, connectionSourceColor)
+            if (isConnectionSource) drawHalo(rect, connectionSourceColor, viewport.scale)
         }
     }
 
     // 连线模式锚点：四边中点小巧紫色圆圈（仅连线模式绘制，导出不含）
     if (showAnchors && anchorColor != Color.Unspecified) {
-        val r = AnchorRadiusDp.toPx()
+        val r = (AnchorRadiusDp.toPx() * viewport.scale).coerceAtLeast(1f)
         val cx = rect.center.x
         val cy = rect.center.y
         listOf(
@@ -190,13 +195,14 @@ private fun DrawScope.drawLayout(layout: android.text.StaticLayout, x: Float, y:
 }
 
 /** 起点光环：节点外扩 haloPx 的半透明描边环 */
-private fun DrawScope.drawHalo(rect: Rect, color: Color) {
-    val haloRect = inflate(rect, SourceHaloOffsetDp.toPx())
+private fun DrawScope.drawHalo(rect: Rect, color: Color, scale: Float) {
+    val offset = (SourceHaloOffsetDp.toPx() * scale).coerceAtLeast(1f)
+    val haloRect = inflate(rect, offset)
     drawRect(
         color = color.copy(alpha = 0.30f),
         topLeft = haloRect.topLeft,
         size = haloRect.size,
-        style = Stroke(width = SourceHaloWidthDp.toPx()),
+        style = Stroke(width = (SourceHaloWidthDp.toPx() * scale).coerceAtLeast(1f)),
     )
 }
 

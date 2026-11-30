@@ -77,12 +77,12 @@ object SvgExporter {
             if ((Offset(x2, y2) - Offset(x1, y1)).getDistance() < 1f) continue
             sb.append(
                 "<path d=\"M $x1 $y1 C $c1x $c1y $c2x $c2y $x2 $y2\" " +
-                    "fill=\"none\" stroke=\"${color(colors.edge)}\" stroke-width=\"2\" stroke-linecap=\"round\"/>\n",
+                    "fill=\"none\" stroke=\"${color(colors.edge)}\" stroke-width=\"${2f * scale}\" stroke-linecap=\"round\"/>\n",
             )
-            // 箭头：切线方向 = P3 − C2（与画布一致，尖端贴合节点边缘）
+            // 箭头：切线方向 = P3 − C2（与画布一致，尖端贴合节点边缘；世界 8dp × 导出 scale）
             if (len > 1f) {
                 val ux = dx / len; val uy = dy / len
-                val arrow = 8f * scale.coerceAtLeast(1f) / scale * scale
+                val arrow = 8f * scale
                 val bx = x2 - ux * arrow; val by = y2 - uy * arrow
                 val px = -uy * arrow * 0.6f; val py = ux * arrow * 0.6f
                 sb.append(
@@ -97,15 +97,18 @@ object SvgExporter {
                 CoordinateTransformer.worldToScreen(curve.labelCenter.y, scale, viewport.offsetY, 1f),
             )
             val mx = labelScreen.x; val my = labelScreen.y
-            val tw = label.length * LABEL_FONT_SIZE * 0.62 + 20
-            val th = LABEL_FONT_SIZE + 10
+            // 标签胶囊尺寸（世界 dp × 导出 scale），字号/内边距/描边与画布 EdgeRenderer 同源
+            val labelFontPx = LABEL_FONT_SIZE * scale
+            val capsule = EdgeLabelMetrics.capsuleSizeWorld(label)
+            val tw = capsule.width * scale
+            val th = capsule.height * scale
             sb.append(
                 "<rect x=\"${mx - tw / 2}\" y=\"${my - th / 2}\" width=\"$tw\" height=\"$th\" rx=\"${th / 2}\" " +
                     "fill=\"${color(colors.edgeLabelBackground)}\" stroke=\"${color(colors.edgeLabelBorder)}\" " +
-                    "stroke-width=\"1\"/>\n",
+                    "stroke-width=\"${EdgeLabelMetrics.BORDER_DP * scale}\"/>\n",
             )
             sb.append(
-                "<text x=\"$mx\" y=\"${my + LABEL_FONT_SIZE * 0.36}\" font-size=\"$LABEL_FONT_SIZE\" " +
+                "<text x=\"$mx\" y=\"${my + labelFontPx * 0.36f}\" font-size=\"$labelFontPx\" " +
                     "text-anchor=\"middle\" fill=\"${color(colors.nodeText)}\">${escape(label)}</text>\n",
             )
         }
@@ -115,7 +118,7 @@ object SvgExporter {
             val style = NodePalette.resolve(node, colors)
             val x = sx(node.x); val y = sy(node.y)
             val nw = node.width * scale; val nh = node.height * scale
-            val strokeAttr = "fill=\"${color(style.fill)}\" stroke=\"${color(style.border)}\" stroke-width=\"1.5\""
+            val strokeAttr = "fill=\"${color(style.fill)}\" stroke=\"${color(style.border)}\" stroke-width=\"${1.5f * scale}\""
             when (node.shape) {
                 NodeShape.DIAMOND -> {
                     val cx = x + nw / 2; val cy = y + nh / 2
@@ -146,13 +149,15 @@ object SvgExporter {
                     NodeShape.DIAMOND -> node.height * 0.10f
                     else -> 8f
                 }
-                val usablePx = ((node.width - insetXw * 2f) * scale).coerceAtLeast(TEXT_FONT_SIZE * 0.62f)
-                val charsPerLine = (usablePx / (TEXT_FONT_SIZE * 0.62f)).toInt().coerceAtLeast(1)
+                val usableWorld = (node.width - insetXw * 2f).coerceAtLeast(TEXT_FONT_SIZE * 0.62f)
+                val charsPerLine = (usableWorld / (TEXT_FONT_SIZE * 0.62f)).toInt().coerceAtLeast(1)
                 val lines = node.text.split('\n')
                     .flatMap { line ->
                         if (line.isEmpty()) listOf("") else line.chunked(charsPerLine)
                     }
-                val lineHeight = TEXT_FONT_SIZE * 1.3f
+                // 字号/行距按导出 scale 换算为输出单位（与画布世界字号一致）
+                val fontPx = TEXT_FONT_SIZE * scale
+                val lineHeight = TEXT_FONT_SIZE * 1.3f * scale
                 val textX = x + insetXw * scale
                 val textY = y + insetYw * scale
                 when (node.textAlignment) {
@@ -160,8 +165,8 @@ object SvgExporter {
                         lines.forEachIndexed { i, line ->
                             if (line.isNotEmpty()) {
                                 sb.append(
-                                    "<text x=\"$textX\" y=\"${textY + TEXT_FONT_SIZE + i * lineHeight}\" " +
-                                        "font-size=\"$TEXT_FONT_SIZE\" text-anchor=\"start\" " +
+                                    "<text x=\"$textX\" y=\"${textY + fontPx + i * lineHeight}\" " +
+                                        "font-size=\"$fontPx\" text-anchor=\"start\" " +
                                         "fill=\"${color(style.text)}\">${escape(line)}</text>\n",
                                 )
                             }
@@ -172,8 +177,8 @@ object SvgExporter {
                         lines.forEachIndexed { i, line ->
                             if (line.isNotEmpty()) {
                                 sb.append(
-                                    "<text x=\"${x + nw / 2}\" y=\"${blockTop + TEXT_FONT_SIZE * 0.36f + i * lineHeight}\" " +
-                                        "font-size=\"$TEXT_FONT_SIZE\" text-anchor=\"middle\" " +
+                                    "<text x=\"${x + nw / 2}\" y=\"${blockTop + fontPx * 0.36f + i * lineHeight}\" " +
+                                        "font-size=\"$fontPx\" text-anchor=\"middle\" " +
                                         "fill=\"${color(style.text)}\">${escape(line)}</text>\n",
                                 )
                             }

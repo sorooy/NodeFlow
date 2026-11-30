@@ -6,6 +6,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.unit.IntSize
 import com.nodeflow.app.canvas.EdgeGeometry
+import com.nodeflow.app.canvas.EdgeLabelMetrics
 import com.nodeflow.app.canvas.GuideOverlay
 import com.nodeflow.app.canvas.LayoutManager
 import com.nodeflow.app.canvas.SmartGuides
@@ -519,9 +520,11 @@ class EditorState {
             val source = nodeById[edge.sourceId] ?: continue
             val target = nodeById[edge.targetId] ?: continue
             val c = EdgeGeometry.compute(source, target).labelCenter
-            val halfW = label.length * 7.44f / 2f + 10f
-            val halfH = 11f
-            if (abs(worldX - c.x) <= halfW && abs(worldY - c.y) <= halfH) return edge
+            // 胶囊尺寸与渲染同源（世界 dp）：字号 12 + 内边距 10×5，随缩放天然一致
+            val capsule = EdgeLabelMetrics.capsuleSizeWorld(label)
+            if (abs(worldX - c.x) <= capsule.width / 2f && abs(worldY - c.y) <= capsule.height / 2f) {
+                return edge
+            }
         }
         return null
     }

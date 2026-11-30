@@ -152,7 +152,8 @@ fun FlowCanvas(
                     points = points,
                     pointMode = PointMode.Points,
                     color = colors.canvasDot,
-                    strokeWidth = 2.dp.toPx(),
+                    // 点径随画布缩放（世界 2dp），1px 保底避免极小倍率下消失
+                    strokeWidth = (2.dp.toPx() * vp.scale).coerceAtLeast(1f),
                 )
             }
 
