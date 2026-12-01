@@ -9,12 +9,8 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
@@ -24,21 +20,14 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import com.nodeflow.app.R
-import com.nodeflow.app.model.PlanStep
 import com.nodeflow.app.model.TodoDraft
 import com.nodeflow.app.model.TodoItem
 import com.nodeflow.app.ui.S
-import com.nodeflow.app.ui.theme.NodeFlowThemeDefaults
 import com.nodeflow.app.util.TodoDeadline
 import java.time.LocalDate
-import java.util.UUID
 
 /** 期限快捷档位 */
 private enum class DeadlinePreset { NONE, TODAY, PLUS7, PLUS30, CUSTOM }
@@ -53,11 +42,8 @@ fun TodoEditDialog(
     onDismiss: () -> Unit,
     onSave: (TodoDraft) -> Unit,
 ) {
-    val colors = NodeFlowThemeDefaults.colors
     var title by remember { mutableStateOf(initial?.title ?: "") }
     var method by remember { mutableStateOf(initial?.method ?: "") }
-    var steps by remember { mutableStateOf(initial?.planSteps ?: emptyList()) }
-    var newStepText by remember { mutableStateOf("") }
 
     val today = remember { LocalDate.now() }
     // 初始期限 → 档位探测（今天 / +7 / +30 / 自定义）
@@ -136,77 +122,6 @@ fun TodoEditDialog(
                     )
                 }
                 Spacer(Modifier.height(12.dp))
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(
-                        text = S.todoPlanSection,
-                        style = MaterialTheme.typography.labelLarge,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.weight(1f),
-                    )
-                    Text(
-                        text = S.todoPlanSectionProgress(
-                            steps.count { it.isDone },
-                            steps.size,
-                        ),
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-                Spacer(Modifier.height(4.dp))
-                steps.forEachIndexed { index, step ->
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        OutlinedTextField(
-                            value = step.text,
-                            onValueChange = { text ->
-                                steps = steps.map {
-                                    if (it.id == step.id) it.copy(text = text) else it
-                                }
-                            },
-                            modifier = Modifier.weight(1f),
-                            singleLine = true,
-                            textStyle = MaterialTheme.typography.bodySmall,
-                        )
-                        TextButton(
-                            onClick = { steps = move(steps, index, index - 1) },
-                            enabled = index > 0,
-                            modifier = Modifier.width(34.dp),
-                        ) { Text("↑") }
-                        TextButton(
-                            onClick = { steps = move(steps, index, index + 1) },
-                            enabled = index < steps.lastIndex,
-                            modifier = Modifier.width(34.dp),
-                        ) { Text("↓") }
-                        IconButton(onClick = { steps = steps.filterNot { it.id == step.id } }) {
-                            Icon(
-                                painter = painterResource(R.drawable.ic_nf_delete),
-                                contentDescription = S.todoDelete,
-                                tint = colors.danger,
-                                modifier = Modifier.size(16.dp),
-                            )
-                        }
-                    }
-                }
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    OutlinedTextField(
-                        value = newStepText,
-                        onValueChange = { newStepText = it },
-                        modifier = Modifier.weight(1f),
-                        singleLine = true,
-                        placeholder = { Text(S.todoStepHint) },
-                        textStyle = MaterialTheme.typography.bodySmall,
-                    )
-                    TextButton(
-                        onClick = {
-                            val text = newStepText.trim()
-                            if (text.isNotEmpty()) {
-                                steps = steps + PlanStep(UUID.randomUUID().toString(), text, false)
-                                newStepText = ""
-                            }
-                        },
-                        enabled = newStepText.isNotBlank(),
-                    ) { Text(S.todoAddStep, maxLines = 1, overflow = TextOverflow.Ellipsis) }
-                }
-                Spacer(Modifier.height(12.dp))
                 Text(
                     text = S.todoMethodSection,
                     style = MaterialTheme.typography.labelLarge,
@@ -231,9 +146,6 @@ fun TodoEditDialog(
                         TodoDraft(
                             title = title.trim(),
                             deadlineEpochDay = resolvedDeadline,
-                            planSteps = steps
-                                .map { it.copy(text = it.text.trim()) }
-                                .filter { it.text.isNotBlank() },
                             method = method.trim().takeIf { it.isNotBlank() },
                         ),
                     )
@@ -270,12 +182,4 @@ private fun PresetChip(label: String, selected: Boolean, onClick: () -> Unit) {
             .clickable { onClick() }
             .padding(horizontal = 8.dp, vertical = 6.dp),
     )
-}
-
-private fun move(steps: List<PlanStep>, from: Int, to: Int): List<PlanStep> {
-    if (from !in steps.indices || to !in steps.indices) return steps
-    val mutable = steps.toMutableList()
-    val step = mutable.removeAt(from)
-    mutable.add(to, step)
-    return mutable
 }

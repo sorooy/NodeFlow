@@ -52,7 +52,7 @@ filesDir/nodeflow_diagrams/
     ├── diagram.json      # 图数据（含 viewport）
     └── thumb.png         # 缩略图（保存成功后生成）
 
-filesDir/nodeflow_todos.json   # 任务待办（v2 结构化）：{ version:2, items:[{id,title,deadlineEpochDay?,planSteps,method?,done,createdAt}] }
+filesDir/nodeflow_todos.json   # 任务待办（v2 精简）：{ version:2, items:[{id,title,deadlineEpochDay?,method?,done,createdAt}] }（旧 planSteps 字段读取时忽略）
 ```
 
 ### 5.2 核心类型（Kotlin，`model/`）
@@ -65,10 +65,9 @@ data class FlowEdge(id, sourceId, targetId, label: String?)                     
 data class ViewportState(offsetX, offsetY, scale)                                 // scale ∈ [0.25, 4]，默认 1
 data class SavedFileItem(id, name, createdAt, updatedAt)                          // index.json 条目
 
-// 任务待办（结构化，阶段四升级）
-data class PlanStep(id, text, isDone)                                             // 有序计划步骤
-data class TodoItem(id, title, deadlineEpochDay: Long?, planSteps: List<PlanStep>, method: String?, done, createdAt)
-data class TodoDraft(title, deadlineEpochDay: Long?, planSteps: List<PlanStep>, method: String?)  // 新建/编辑草稿
+// 任务待办（阶段五精简：目标 + 期限 + 方法 + 完成状态；旧 planSteps 字段安全忽略）
+data class TodoItem(id, title, deadlineEpochDay: Long?, method: String?, done, createdAt)
+data class TodoDraft(title, deadlineEpochDay: Long?, method: String?)  // 新建/编辑草稿
 ```
 颜色 Token（`default/blue/green/red/orange/purple` 等）由 `ui/theme/NodePalette` 按深浅主题解析为实际颜色，面板色块与画布渲染共用（架构 §3 Token 取色）。
 
@@ -87,9 +86,8 @@ data class TodoDraft(title, deadlineEpochDay: Long?, planSteps: List<PlanStep>, 
 }
 // index.json
 { "version": 1, "files": [ { "id": "<uuid>", "name": "<文件名>", "createdAt": 0, "updatedAt": 0 } ] }
-// nodeflow_todos.json（version 2；v1 兼容：title 缺省回退 text、其余字段为空）
+// nodeflow_todos.json（version 2；v1 兼容：title 缺省回退 text；阶段五精简后不再写 planSteps，旧字段读取时忽略）
 { "version": 2, "items": [ { "id": "<uuid>", "title": "<目标>", "deadlineEpochDay": 20793,
-  "planSteps": [ { "id": "<uuid>", "text": "<步骤>", "isDone": false } ],
   "method": "<方法多行文本>", "done": false, "createdAt": 0 } ] }
 // 跨设备备份（SAF 导出，不落私有目录）
 { "format": "nodeflow-backup", "version": 1, "exportedAt": 0,
@@ -113,7 +111,7 @@ data class TodoDraft(title, deadlineEpochDay: Long?, planSteps: List<PlanStep>, 
 - **连线几何与选中编辑（阶段四）：** 路由几何封装于 `canvas/EdgeGeometry`（纯函数）：轴向自适应侧锚（|dx|≥|dy| 走左右边中点，否则上下边中点）+ 三次贝塞尔曲线（控制点沿锚出轴延伸 45%），末端切线 = P3−C2 供箭头对齐节点边缘，标签锚点 = 曲线 t=0.5；画布 `EdgeRenderer` 与 `SvgExporter` 共用同一几何（PNG/缩略图复用 `drawEdge`）。选中编辑：`EditorState.selectedEdgeId` / `edgeEditRequest` 驱动高亮与编辑弹窗（标签再编辑 + 删除连线，均入历史栈）；命中优先级「标签胶囊矩形 → 节点 → 连线曲线（12dp 容差采样）」——标签为小目标且可能叠在节点矩形内故优先；清理钩子覆盖清场/载入/历史跳转校验/删节点级联。连接模式：顶栏 active 胶囊 + 画布顶部引导胶囊（`EditorScreen`，文案随 `pendingEdgeSourceId` 切换）+ 节点四边中点锚点圆圈与起点光环（`drawNode` 的 `showAnchors`，仅画布层、导出不含）。
 - **「新建」状态闭环（阶段四）：** 工具栏「新建」在 `isDirty` 时先经未保存确认（`PendingUnsavedAction.NEW_DRAFT`）：「保存并新建」= 先走保存/首次命名流程再执行新建，「放弃更改」= 直接新建，「取消」= 零副作用；动作本身复用 `clearForNewDraft`（清空节点连线、解绑 `activeFileId/activeFileName`、重置视口/历史栈/选中/拖拽/辅助线状态），与「清除」共用同一清场管线、仅语义（解绑文件）不同。
 - **画布工具栏可见性（阶段四）：** 顶栏第二行画布编辑工具栏（`撤销 重做 │ 连接 添加 适应 清除 新建 保存`，8 键；「导出」已移入 ⋮ 溢出菜单）经 `TopToolBar(showActions)` 仅在底部导航处于「编辑器」时渲染；「已保存」/「任务待办」页签隐藏该行（Scaffold topBar 高度自动收缩、内容区经 innerPadding 舒展），顶栏第一行（标题/待保存点/⋮）三页签常驻可用；工具栏启用态（撤销/重做栈、isDirty、连接中高亮）由 `EditorState` 派生，切回编辑器天然恢复，无状态迁移。
-- **任务待办（阶段四/五，策略闭环）：** 底部导航第三页签，围绕「目标 → 期限 → 计划 → 方法」组织。`state/TodoController`（`items` Compose State）承载新增/编辑（目标必填）、完成切换、删除、计划步骤增删勾选与 ↑↓ 调序（`moveStep`，即时落盘）；每次变更经 `storage/TodoRepository` 即时落盘 `filesDir/nodeflow_todos.json`（**version 2**，org.json；v1 读取兼容：`title` 缺省回退旧 `text` 字段，旧条目零丢失，首次保存自动升级）。期限以 `deadlineEpochDay`（本地日期天粒度）存储，`util/TodoDeadline` 计算倒计时与**五档紧迫度**：逾期（errorContainer）/ 今天与 ≤3 天（primaryContainer）/ 4–7 天（secondaryContainer）/ 8–30 天（tertiaryContainer）/ >30 天（surfaceVariant），无期限 NONE。UI：标题下为进行中/已完成计数；「筛选」全部 / 进行中 / 已完成（`TodoFilter`，内存态）与「排序」默认 / 按期限（短→长）协同——先筛选后排序的派生视图，不回写存储；卡片摘要含期限徽章 + `计划 x/y` + 方法标识；展开区分「计划步骤」（标题 + x/y + 细进度条 + 勾选/↑↓调序/删除/内联新增）与「执行方法」（分隔线 + surfaceVariant 圆角衬底正文）两个区块，底部为编辑入口；卡片长按触发删除（二次确认「删除待办 · 确定删除「目标」吗？」，取消零副作用，删除即时落盘并收起展开态）。完整编辑弹窗：期限快捷档位「今天 / 7 天内 / 30 天内 / 自定义」+ yyyy-MM-dd 校验与清除、步骤排序、方法多行。与图档编辑状态完全独立（不入 isDirty/历史/导出）。
+- **任务待办（阶段五精简）：** 底部导航第三页签，聚焦「目标 → 期限 → 方法 → 完成状态」，复杂步骤拆解交由画布编辑器承担。`state/TodoController` 承载新增/编辑（目标必填）、完成切换、删除（含长按二次确认）、筛选与排序；每次变更经 `storage/TodoRepository` 即时落盘 `filesDir/nodeflow_todos.json`（**version 2**；v1 兼容 `title←text`，阶段五精简后不再写 `planSteps`，旧字段读取时安全忽略且目标/期限/方法/完成状态完整保留）。期限以 `deadlineEpochDay` 存储，`util/TodoDeadline` 计算倒计时与**五档紧迫度**：逾期（errorContainer）/ 今天与 ≤3 天（primaryContainer）/ 4–7 天（secondaryContainer）/ 8–30 天（tertiaryContainer）/ >30 天（surfaceVariant）；快捷档位「今天 / 7 天内 / 30 天内 / 自定义」。UI：标题下为进行中/已完成计数；「筛选」全部 / 进行中 / 已完成（内存态）与「排序」默认 / 按期限（短→长）协同（先筛选后排序，派生视图不回写）；卡片摘要为期限徽章 + 「方法」标识（仅填写时显示），展开区仅「执行方法」衬底正文（无方法显示「未填写方法」）与编辑入口；编辑弹窗仅目标 / 期限 / 方法。与图档编辑状态完全独立（不入 isDirty/历史/导出）。
 - **边界：** `storage/` 只碰磁盘、不持有编辑状态；UI 层不直接调用 `storage/`；`canvas/` 不依赖 Compose 页面组件。
 
 ## 7. 缩略图与导出规格

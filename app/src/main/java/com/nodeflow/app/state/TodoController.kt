@@ -3,7 +3,6 @@ package com.nodeflow.app.state
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import com.nodeflow.app.model.PlanStep
 import com.nodeflow.app.model.TodoDraft
 import com.nodeflow.app.model.TodoItem
 import com.nodeflow.app.storage.TodoRepository
@@ -76,7 +75,6 @@ class TodoController(private val repository: TodoRepository) {
             id = UUID.randomUUID().toString(),
             title = title,
             deadlineEpochDay = draft.deadlineEpochDay,
-            planSteps = draft.planSteps,
             method = draft.method,
             done = false,
             createdAt = System.currentTimeMillis(),
@@ -94,7 +92,6 @@ class TodoController(private val repository: TodoRepository) {
                 item.copy(
                     title = title,
                     deadlineEpochDay = draft.deadlineEpochDay,
-                    planSteps = draft.planSteps,
                     method = draft.method,
                 )
             } else {
@@ -111,68 +108,6 @@ class TodoController(private val repository: TodoRepository) {
 
     fun delete(id: String) {
         items = items.filterNot { it.id == id }
-        persist()
-    }
-
-    // ---- 计划步骤 ----
-
-    fun addStep(id: String, text: String) {
-        val trimmed = text.trim()
-        if (trimmed.isEmpty()) return
-        items = items.map { item ->
-            if (item.id == id) {
-                item.copy(
-                    planSteps = item.planSteps + PlanStep(
-                        id = UUID.randomUUID().toString(),
-                        text = trimmed,
-                        isDone = false,
-                    ),
-                )
-            } else {
-                item
-            }
-        }
-        persist()
-    }
-
-    fun toggleStep(id: String, stepId: String) {
-        items = items.map { item ->
-            if (item.id == id) {
-                item.copy(
-                    planSteps = item.planSteps.map { step ->
-                        if (step.id == stepId) step.copy(isDone = !step.isDone) else step
-                    },
-                )
-            } else {
-                item
-            }
-        }
-        persist()
-    }
-
-    fun deleteStep(id: String, stepId: String) {
-        items = items.map { item ->
-            if (item.id == id) {
-                item.copy(planSteps = item.planSteps.filterNot { it.id == stepId })
-            } else {
-                item
-            }
-        }
-        persist()
-    }
-
-    /** 计划步骤上移/下移（delta = -1 / +1）；顺序即计划推进顺序，即时落盘 */
-    fun moveStep(id: String, stepId: String, delta: Int) {
-        items = items.map { item ->
-            if (item.id != id) return@map item
-            val index = item.planSteps.indexOfFirst { it.id == stepId }
-            val target = index + delta
-            if (index < 0 || target !in item.planSteps.indices) return@map item
-            val mutable = item.planSteps.toMutableList()
-            val step = mutable.removeAt(index)
-            mutable.add(target, step)
-            item.copy(planSteps = mutable)
-        }
         persist()
     }
 
