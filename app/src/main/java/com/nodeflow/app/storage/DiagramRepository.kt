@@ -53,6 +53,24 @@ class DiagramRepository(private val baseDir: File) {
         writeAtomicBytes(thumbnailFile(id), bytes)
     }
 
+    /** 直接写入缩略图字节（备份导入复用）；仅接受有效 PNG，失败不影响主数据 */
+    fun saveThumbnailBytes(id: String, bytes: ByteArray): Result<Unit> = runCatching {
+        require(isPng(bytes)) { "invalid thumbnail" }
+        File(dir, id).apply { if (!exists()) mkdirs() }
+        writeAtomicBytes(thumbnailFile(id), bytes)
+    }
+
+    private fun isPng(bytes: ByteArray): Boolean =
+        bytes.size > 8 &&
+            bytes[0] == 0x89.toByte() &&
+            bytes[1] == 0x50.toByte() &&
+            bytes[2] == 0x4E.toByte() &&
+            bytes[3] == 0x47.toByte()
+
+    /** 读取缩略图原始字节（备份导出复用）；不存在返回 null */
+    fun readThumbnailBytes(id: String): ByteArray? =
+        thumbnailFile(id).takeIf { it.exists() }?.readBytes()
+
     /** 读取缩略图；不存在返回 null */
     fun loadThumbnail(id: String): ImageBitmap? =
         thumbnailFile(id).takeIf { it.exists() }

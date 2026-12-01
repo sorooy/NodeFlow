@@ -6,9 +6,13 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -22,9 +26,8 @@ import com.nodeflow.app.ui.S
 import com.nodeflow.app.ui.theme.ThemeMode
 
 /**
- * 偏好设置与使用说明弹窗（承接原「更多」页职责，V2）：
- * - 语言选择：中文 / English（与顶栏 EN 按钮共用 AppLang，双向同步并持久化）；
- * - 使用说明：离线存储、待保存点、连线模式、属性面板、撤销/重做要点。
+ * 设置弹窗（原「偏好设置」）：语言 / 四档主题 / 画布背景 / 数据备份与迁移 / 使用说明。
+ * 内容区限高滚动，新增分区不挤压确认按钮（小屏横屏可完整浏览）。
  */
 @Composable
 fun SettingsDialog(
@@ -34,13 +37,19 @@ fun SettingsDialog(
     onSelectTheme: (ThemeMode) -> Unit,
     currentBackground: CanvasBackgroundMode,
     onSelectBackground: (CanvasBackgroundMode) -> Unit,
+    onExportBackup: () -> Unit,
+    onImportBackup: () -> Unit,
     onCancel: () -> Unit,
 ) {
     AlertDialog(
         onDismissRequest = onCancel,
         title = { Text(S.settingsTitle) },
         text = {
-            Column {
+            Column(
+                modifier = Modifier
+                    .heightIn(max = 460.dp)
+                    .verticalScroll(rememberScrollState()),
+            ) {
                 Text(
                     text = S.settingsLanguage,
                     style = MaterialTheme.typography.labelLarge,
@@ -145,6 +154,44 @@ fun SettingsDialog(
                             .clickable { onSelectBackground(CanvasBackgroundMode.PLAIN) },
                     )
                 }
+                Spacer(Modifier.height(16.dp))
+                // 数据备份与迁移：全量图表 + 待办打包为单个 JSON（安全合并导入）
+                Text(
+                    text = S.backupSection,
+                    style = MaterialTheme.typography.labelLarge,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                Spacer(Modifier.height(8.dp))
+                Text(
+                    text = S.backupHint,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                Spacer(Modifier.height(10.dp))
+                // 纵向排列：中英文标签在窄弹窗内均完整显示（不截断）
+                OutlinedButton(
+                    onClick = onExportBackup,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(40.dp),
+                ) {
+                    Text(S.exportBackup, maxLines = 1)
+                }
+                Spacer(Modifier.height(6.dp))
+                OutlinedButton(
+                    onClick = onImportBackup,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(40.dp),
+                ) {
+                    Text(S.importBackup, maxLines = 1)
+                }
+                Spacer(Modifier.height(6.dp))
+                Text(
+                    text = S.backupMergeHint,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
                 Spacer(Modifier.height(16.dp))
                 Text(
                     text = S.aboutTitle,

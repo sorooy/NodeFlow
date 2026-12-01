@@ -55,7 +55,7 @@ object S {
     val connecting get() = pick("连接中", "Connecting")
     val arrange get() = pick("整理", "Tidy")
     val template get() = pick("模板", "Template")
-    val settings get() = pick("偏好设置", "Preferences")
+    val settings get() = pick("设置", "Settings")
     val more get() = pick("更多", "More")
     val fit get() = pick("适应", "Fit")
     val new get() = pick("新建", "New")
@@ -149,8 +149,32 @@ object S {
     val tplBlank get() = pick("空白画布", "Blank Canvas")
     val tplBasic get() = pick("基础流程", "Basic Flow")
     val tplApproval get() = pick("审批流", "Approval Flow")
-    val settingsTitle get() = pick("偏好设置与说明", "Preferences & Tips")
+    val settingsTitle get() = pick("设置", "Settings")
     val settingsLanguage get() = pick("语言", "Language")
+
+    // 数据备份与迁移
+    val backupSection get() = pick("数据备份与迁移", "Data Backup & Migration")
+    val exportBackup get() = pick("导出备份", "Export Backup")
+    val importBackup get() = pick("导入备份", "Import Backup")
+    val backupHint get() = pick(
+        "备份包含全部已保存图表与任务待办，导出为单个 JSON 文件，可传输到其他设备导入。",
+        "Backup includes all saved diagrams and todos as a single JSON file you can move to another device.",
+    )
+    val backupMergeHint get() = pick(
+        "导入为安全合并：同名或同 ID 的数据会自动重命名，不会覆盖现有内容。",
+        "Imports merge safely: conflicting names or IDs are renamed, existing data is never overwritten.",
+    )
+    fun backupExported(count: Int) = pick("已导出备份（图表 $count 个）", "Backup exported ($count diagrams)")
+    val backupExportEmpty get() = pick("已导出备份（暂无数据）", "Backup exported (no data)")
+    val backupImportCancelled get() = pick("已取消导入", "Import cancelled")
+    val backupImportInvalid get() = pick("导入失败：备份文件无效或已损坏", "Import failed: invalid or corrupted backup")
+    fun backupImportFailed(reason: String) = pick("导入失败：$reason", "Import failed: $reason")
+    fun backupImported(diagrams: Int, renamed: Int, todos: Int) = pick(
+        "导入完成：图表 $diagrams 个（重命名 $renamed 个），待办 $todos 条",
+        "Import complete: $diagrams diagrams ($renamed renamed), $todos todos",
+    )
+    val importedSuffix get() = pick("（导入）", " (Imported)")
+    val untitled get() = pick("未命名", "Untitled")
     val langZh get() = pick("简体中文", "简体中文")
     val langEn get() = pick("English", "English")
     val aboutTitle get() = pick("使用说明", "Tips")

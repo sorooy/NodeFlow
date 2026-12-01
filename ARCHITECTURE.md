@@ -20,7 +20,7 @@ app/src/main/java/com/nodeflow/app/
 │   ├── AppTheme.kt              # 四档主题状态与持久化（SharedPreferences）
 │   ├── AppCanvasBackground.kt   # 画布背景偏好（点阵/纯白）
 │   └── theme/                   # 浅紫/深紫/沉浸紫主题与语义化颜色 Token
-├── storage/                     # 私有目录文件读写、重命名、删除、缩略图生成、PNG 导出、待办持久化（TodoRepository）
+├── storage/                     # 私有目录文件读写、重命名、删除、缩略图生成、PNG 导出、待办持久化（TodoRepository / TodoJson）、跨设备备份（BackupRepository）
 └── util/                        # 屏幕坐标 <-> 世界坐标转换、几何与校验工具、待办倒计时（TodoDeadline）
 ```
 
@@ -28,10 +28,10 @@ app/src/main/java/com/nodeflow/app/
 - **坐标系统：** 节点坐标与尺寸统一存储为世界坐标（单位 dp）；连线锚点不落盘，绘制与命中时按两节点矩形边界在世界坐标系实时计算（自动路由，节点移动时连线自动跟随）。交互命中与画布绘制均通过视口偏移（offset）与缩放比例（scale）经统一的坐标转换工具完成换算。
 - **主题策略：** 配色由 AI 结合清爽现代的流程图视觉风格统一设计，语义化颜色 Token 封装于 `ui/theme/`，完整支持浅色与深色模式切换，组件内不写死孤立色值。系统状态栏图标深浅色（`isAppearanceLightStatusBars`）随主题同步切换，保证浅色/深色背景下的对比度。
 - **阶段三紫色换肤（浅紫/深紫双套）：** 色值锚定设计稿与 Material3 紫色基线——浅色顶栏/导航 `#F3EDF7`、胶囊/缩放条 `#E8DEF8`、画布纯白；深色底 `#1D1B20`、面 `#2B2635`、主色 `#D0BCFF`，点阵提亮至 `#4A4458`、节点文字/描边提对比（`#EADDFF`）。`NodeFlowColors` 扩展 6 个界面语义键：`topBar`（顶栏）、`navBarBg`/`navIndicator`（底部导航底与选中胶囊）、`zoomPill`（缩放胶囊）、`panelBg`（属性面板）、`smartGuide`（拖拽辅助对齐线）；节点样式 Token（填充/边框/文字三组映射）仅调整深色默认值，其余保持内容色稳定。缩略图与 PNG/SVG 导出经 `themeColors` 渲染，深浅主题所见即所得。
-- **矢量图标资产（阶段三，现存 18 个）：** `res/drawable/ic_nf_*.xml` 共 18 个 VectorDrawable，供 Compose `painterResource` + 主题 tint 着色：顶栏 `ic_nf_undo/redo/connect/add/fit/delete/new/save`、底部导航 `ic_nf_home/ic_nf_saved/ic_nf_todo`、面板 `ic_nf_edit_text/ic_nf_delete` 与形状预览 `ic_nf_shape_rect/rounded/diamond/pill`（随 `cycleNodeShape` 动态切换）、列表菜单 `ic_nf_rename/ic_nf_export`。语言/主题快捷入口收敛进偏好设置后，原先的 `ic_nf_sun/moon/language/import/editor` 已失去引用，随死代码清理一并移除（可从 git 历史取回）。设计源稿见 `design/icon.svg`、`design/icon-glyph.svg`。
-- **设计稿精准对齐（阶段三收尾，源稿 `NodeFlow.ai`）：** 顶栏操作栏重建为「图标+文字」白色胶囊按钮（`opPillBg` 语义键：浅 `#FFFFFF` / 深 `#49454F`，图标 18dp 上、10sp 标签下、圆角 12dp），9 个按钮各占 `weight(1f)` 等宽单元格均匀铺满整行、顺序 `撤销 重做 │ 连接 添加 适应 清除 新建 保存 导出`（重做后 1dp 竖线分组，`outlineVariant` 着色；「新建」位于「保存」左侧，文件操作成组）；「导出」已于后续迭代收拢至顶栏 ⋮ 溢出菜单，操作行精简为 8 键 `撤销 重做 │ 连接 添加 适应 清除 新建 保存`；连接激活态用主色、禁用态（撤销/重做栈空、无待保存点）降为次级色；缩放胶囊圆角改 10dp（对齐设计稿 31% 比例）；底部导航「编辑器」换 `ic_nf_home` 房子图标（对勾图标按需求弃用）。任意宽度下整行均匀分布、行永不溢出（极端字体缩放下标签省略号兜底）；语言/主题入口统一收拢至顶栏 ⋮ → 偏好设置（第一行仅保留标题/待保存点/⋮，精简后无冗余快捷控件）。
-- **四档主题（阶段四）：** `ThemeMode` 枚举（SYSTEM 跟随系统 / LIGHT 亮色浅紫 / DARK 暗色深紫 / PURPLE 沉浸紫）——沉浸紫为亮底高饱和紫罗兰界面（顶栏/导航 `#E9DDFA`、选中胶囊 `#D2BEF7`、缩放胶囊 `#D9C8F8`、面板 `#F1EBFF`、主色 `#7C3AED`、画布纯白），`NodeFlowColors` 第三套构造（`purpleNodeFlowColors`）+ `PurpleColorScheme`；切换入口：统一走 ⋮ → 偏好设置「主题」2×2 单选区（`AppTheme.set` 持久化，旧布尔偏好自动迁移；顶栏不再保留主题快捷图标）；状态栏图标随解析后深浅同步（`resolveDark`），导出/缩略图颜色取解析后主题。
-- **画布背景模式（阶段四）：** `CanvasBackgroundMode`（DOTS 点阵 / PLAIN 纯白）经 `ui/AppCanvasBackground` 持久化（`canvas_background_mode`，纯视图偏好不入模型/历史）；`FlowCanvas(showGrid)` 条件化网格层——纯白模式整段跳过点阵计算（零开销），节点/连线/拖拽/吸附/命中不受影响；导出与缩略图从不绘制网格，两种模式导出一致；入口为 ⋮ 偏好设置「画布背景」单选区，切换即时生效并跨重启保持。
+- **矢量图标资产（阶段三，现存 18 个）：** `res/drawable/ic_nf_*.xml` 共 18 个 VectorDrawable，供 Compose `painterResource` + 主题 tint 着色：顶栏 `ic_nf_undo/redo/connect/add/fit/delete/new/save`、底部导航 `ic_nf_home/ic_nf_saved/ic_nf_todo`、面板 `ic_nf_edit_text/ic_nf_delete` 与形状预览 `ic_nf_shape_rect/rounded/diamond/pill`（随 `cycleNodeShape` 动态切换）、列表菜单 `ic_nf_rename/ic_nf_export`。语言/主题快捷入口收敛进设置后，原先的 `ic_nf_sun/moon/language/import/editor` 已失去引用，随死代码清理一并移除（可从 git 历史取回）。设计源稿见 `design/icon.svg`、`design/icon-glyph.svg`。
+- **设计稿精准对齐（阶段三收尾，源稿 `NodeFlow.ai`）：** 顶栏操作栏重建为「图标+文字」白色胶囊按钮（`opPillBg` 语义键：浅 `#FFFFFF` / 深 `#49454F`，图标 18dp 上、10sp 标签下、圆角 12dp），9 个按钮各占 `weight(1f)` 等宽单元格均匀铺满整行、顺序 `撤销 重做 │ 连接 添加 适应 清除 新建 保存 导出`（重做后 1dp 竖线分组，`outlineVariant` 着色；「新建」位于「保存」左侧，文件操作成组）；「导出」已于后续迭代收拢至顶栏 ⋮ 溢出菜单，操作行精简为 8 键 `撤销 重做 │ 连接 添加 适应 清除 新建 保存`；连接激活态用主色、禁用态（撤销/重做栈空、无待保存点）降为次级色；缩放胶囊圆角改 10dp（对齐设计稿 31% 比例）；底部导航「编辑器」换 `ic_nf_home` 房子图标（对勾图标按需求弃用）。任意宽度下整行均匀分布、行永不溢出（极端字体缩放下标签省略号兜底）；语言/主题入口统一收拢至顶栏 ⋮ → 设置（第一行仅保留标题/待保存点/⋮，精简后无冗余快捷控件）。
+- **四档主题（阶段四）：** `ThemeMode` 枚举（SYSTEM 跟随系统 / LIGHT 亮色浅紫 / DARK 暗色深紫 / PURPLE 沉浸紫）——沉浸紫为亮底高饱和紫罗兰界面（顶栏/导航 `#E9DDFA`、选中胶囊 `#D2BEF7`、缩放胶囊 `#D9C8F8`、面板 `#F1EBFF`、主色 `#7C3AED`、画布纯白），`NodeFlowColors` 第三套构造（`purpleNodeFlowColors`）+ `PurpleColorScheme`；切换入口：统一走 ⋮ → 设置「主题」2×2 单选区（`AppTheme.set` 持久化，旧布尔偏好自动迁移；顶栏不再保留主题快捷图标）；状态栏图标随解析后深浅同步（`resolveDark`），导出/缩略图颜色取解析后主题。
+- **画布背景模式（阶段四）：** `CanvasBackgroundMode`（DOTS 点阵 / PLAIN 纯白）经 `ui/AppCanvasBackground` 持久化（`canvas_background_mode`，纯视图偏好不入模型/历史）；`FlowCanvas(showGrid)` 条件化网格层——纯白模式整段跳过点阵计算（零开销），节点/连线/拖拽/吸附/命中不受影响；导出与缩略图从不绘制网格，两种模式导出一致；入口为 ⋮ 设置「画布背景」单选区，切换即时生效并跨重启保持。
 
 ## 4. 版本基线
 | 项 | 值 | 备注 |
@@ -91,7 +91,14 @@ data class TodoDraft(title, deadlineEpochDay: Long?, planSteps: List<PlanStep>, 
 { "version": 2, "items": [ { "id": "<uuid>", "title": "<目标>", "deadlineEpochDay": 20793,
   "planSteps": [ { "id": "<uuid>", "text": "<步骤>", "isDone": false } ],
   "method": "<方法多行文本>", "done": false, "createdAt": 0 } ] }
+// 跨设备备份（SAF 导出，不落私有目录）
+{ "format": "nodeflow-backup", "version": 1, "exportedAt": 0,
+  "diagrams": [ { "item": { "id": "<uuid>", "name": "<文件名>", "createdAt": 0, "updatedAt": 0 },
+                  "data": { /* 完整 diagram.json */ }, "thumbnail": "<base64 PNG | null>" } ],
+  "todos": [ /* 同 nodeflow_todos.json 的 items 条目 */ ] }
 ```
+
+**跨设备备份与迁移（阶段五）：** `storage/BackupRepository` 负责备份 JSON 编解码与严格校验（`format`/`version`/每个图档可解析；缩略图必须是合法 PNG，否则按缺失处理）——编解码与待办共用 `storage/TodoJson`，与本地存储格式同源。`state/BackupController` 编排导出（读 `index.json` + 各图档 + 缩略图字节）与导入：**先整体校验后落盘**，格式/版本不符或任一图档损坏则零副作用失败；合并策略为“绝不覆盖”——图表 ID 或名称冲突时分配新 UUID 并重命名 `（导入）`/` (Imported)`（再冲突追加序号），待办 ID 冲突分配新 ID 保留双方；缩略图缺失/损坏时用 `DiagramExportRenderer` 按节点重建（512px / 当前主题）；导入完成后 `TodoController.replaceAll` 同步待办，主界面 `dataVersion` 自增驱动「已保存」列表刷新。备份不含 `activeFileId` 等编辑态，导入不触碰当前画布。
 序列化统一走 `storage/` 封装层（org.json 手写读写），`model/` 不含 IO 逻辑。
 
 ## 6. 状态流向与渲染管线

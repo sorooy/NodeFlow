@@ -69,6 +69,7 @@ import kotlinx.coroutines.launch
 fun SavedListScreen(
     controller: EditorController,
     onOpenDiagram: () -> Unit,
+    refreshKey: Int = 0,
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -109,7 +110,7 @@ fun SavedListScreen(
         }.toMap()
     }
 
-    LaunchedEffect(AppLang.current) { refresh() }
+    LaunchedEffect(AppLang.current, refreshKey) { refresh() }
 
     Column(modifier = Modifier.fillMaxSize()) {
         Text(

@@ -26,10 +26,13 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.core.view.WindowCompat
 import com.nodeflow.app.model.DiagramTemplates
+import com.nodeflow.app.state.BackupController
+import com.nodeflow.app.state.BackupImportResult
 import com.nodeflow.app.state.EditorController
 import com.nodeflow.app.state.EditorState
 import com.nodeflow.app.state.ExportResult
 import com.nodeflow.app.state.TodoController
+import com.nodeflow.app.storage.BackupRepository
 import com.nodeflow.app.storage.DiagramRepository
 import com.nodeflow.app.storage.TodoRepository
 import com.nodeflow.app.ui.AppLang
@@ -106,8 +109,12 @@ private fun NodeFlowApp(
     val controller = remember(canvasColors) {
         EditorController(editorState, repository, canvasColors)
     }
+    val todoRepository = remember { TodoRepository(context.filesDir) }
     val todoController = remember {
-        TodoController(TodoRepository(context.filesDir)).also { it.load() }
+        TodoController(todoRepository).also { it.load() }
+    }
+    val backupController = remember(canvasColors) {
+        BackupController(repository, todoRepository, todoController, canvasColors)
     }
     val scope = rememberCoroutineScope()
 
@@ -115,6 +122,8 @@ private fun NodeFlowApp(
     var showTemplateDialog by remember { mutableStateOf(false) }
     var showSettingsDialog by remember { mutableStateOf(false) }
     var showExportDialog by remember { mutableStateOf(false) }
+    // 数据版本号：导入备份后自增，驱动「已保存」列表刷新
+    var dataVersion by remember { mutableStateOf(0) }
     var pendingAction by remember { mutableStateOf<PendingUnsavedAction?>(null) }
 
     fun toast(message: String) {
@@ -178,6 +187,48 @@ private fun NodeFlowApp(
                     ExportResult.Empty -> toast(S.exportEmpty)
                     is ExportResult.Failure ->
                         toast(S.exportWriteFailed(result.reason))
+                }
+            }
+        }
+    }
+
+    // ---- 跨设备备份：导出为单个 JSON / 导入安全合并（图表 + 待办） ----
+    val backupExportLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.CreateDocument("application/json"),
+    ) { uri ->
+        if (uri != null) {
+            scope.launch {
+                backupController.export(context, uri).fold(
+                    onSuccess = { count ->
+                        toast(if (count > 0) S.backupExported(count) else S.backupExportEmpty)
+                    },
+                    onFailure = { toast(S.exportWriteFailed(it.message ?: "write failed")) },
+                )
+            }
+        }
+    }
+
+    val backupImportLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.OpenDocument(),
+    ) { uri ->
+        if (uri == null) {
+            toast(S.backupImportCancelled)
+        } else {
+            scope.launch {
+                when (
+                    val result = backupController.import(
+                        context = context,
+                        uri = uri,
+                        importedSuffix = S.importedSuffix,
+                        fallbackName = S.untitled,
+                    )
+                ) {
+                    is BackupImportResult.Success -> {
+                        dataVersion++
+                        toast(S.backupImported(result.diagrams, result.renamed, result.todos))
+                    }
+                    BackupImportResult.Invalid -> toast(S.backupImportInvalid)
+                    is BackupImportResult.Failure -> toast(S.backupImportFailed(result.reason))
                 }
             }
         }
@@ -277,6 +328,7 @@ private fun NodeFlowApp(
                 BottomTab.SAVED -> SavedListScreen(
                     controller = controller,
                     onOpenDiagram = { onTabSelected(BottomTab.EDITOR) },
+                    refreshKey = dataVersion,
                 )
                 BottomTab.TODO -> TodoScreen(controller = todoController)
             }
@@ -324,7 +376,7 @@ private fun NodeFlowApp(
         )
     }
 
-    // 偏好设置与使用说明（原「更多」页职责承接）
+    // 设置（原「偏好设置」）：语言 / 主题 / 背景 / 数据备份与迁移 / 使用说明
     if (showSettingsDialog) {
         SettingsDialog(
             currentLang = AppLang.current,
@@ -336,6 +388,14 @@ private fun NodeFlowApp(
             onSelectTheme = onSelectTheme,
             currentBackground = AppCanvasBackground.mode,
             onSelectBackground = { AppCanvasBackground.set(context, it) },
+            onExportBackup = {
+                showSettingsDialog = false
+                backupExportLauncher.launch(BackupRepository.fileName())
+            },
+            onImportBackup = {
+                showSettingsDialog = false
+                backupImportLauncher.launch(arrayOf("application/json", "text/plain", "text/*"))
+            },
             onCancel = { showSettingsDialog = false },
         )
     }

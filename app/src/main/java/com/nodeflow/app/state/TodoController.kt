@@ -41,6 +41,12 @@ class TodoController(private val repository: TodoRepository) {
         items = repository.load().sortedBy { it.createdAt }
     }
 
+    /** 备份导入后整体替换内存列表并落盘（保持创建顺序） */
+    fun replaceAll(newItems: List<TodoItem>) {
+        items = newItems.sortedBy { it.createdAt }
+        persist()
+    }
+
     /** 新增（目标必填非空白）；成功返回 true */
     fun add(draft: TodoDraft): Boolean {
         val title = draft.title.trim()
