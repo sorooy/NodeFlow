@@ -80,6 +80,8 @@ object S {
     val todoAdd get() = pick("添加", "Add")
     val todoEmpty get() = pick("暂无待办，添加第一项吧", "No tasks yet — add your first one")
     val todoDelete get() = pick("删除", "Delete")
+    val todoDeleteTitle get() = pick("删除待办", "Delete task")
+    fun todoDeleteConfirm(title: String) = pick("确定删除「$title」吗？", "Delete \"$title\"?")
 
     // 结构化待办：期限 / 计划 / 方法
     val todoDeadline get() = pick("期限", "Deadline")

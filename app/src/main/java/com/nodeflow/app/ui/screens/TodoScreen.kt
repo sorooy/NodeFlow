@@ -1,7 +1,9 @@
 package com.nodeflow.app.ui.screens
 
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -19,6 +21,7 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.KeyboardArrowDown
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.HorizontalDivider
@@ -38,6 +41,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextDecoration
@@ -67,6 +72,7 @@ fun TodoScreen(controller: TodoController) {
     var expandedId by remember { mutableStateOf<String?>(null) }
     var editorInitial by remember { mutableStateOf<TodoItem?>(null) }
     var editorOpen by remember { mutableStateOf(false) }
+    var deleteTarget by remember { mutableStateOf<TodoItem?>(null) }
 
     fun submitQuick() {
         if (controller.add(TodoDraft(quickTitle, null, emptyList(), null))) {
@@ -198,6 +204,7 @@ fun TodoScreen(controller: TodoController) {
                         onDeleteStep = { stepId -> controller.deleteStep(item.id, stepId) },
                         onMoveStep = { stepId, delta -> controller.moveStep(item.id, stepId, delta) },
                         onAddStep = { text -> controller.addStep(item.id, text) },
+                        onLongPress = { deleteTarget = item },
                     )
                 }
             }
@@ -219,9 +226,33 @@ fun TodoScreen(controller: TodoController) {
             },
         )
     }
+
+    // 长按卡片删除：二次确认，取消零副作用
+    deleteTarget?.let { target ->
+        AlertDialog(
+            onDismissRequest = { deleteTarget = null },
+            title = { Text(S.todoDeleteTitle) },
+            text = { Text(S.todoDeleteConfirm(target.title)) },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        controller.delete(target.id)
+                        if (expandedId == target.id) expandedId = null
+                        deleteTarget = null
+                    },
+                ) {
+                    Text(S.todoDelete, color = MaterialTheme.colorScheme.error)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { deleteTarget = null }) { Text(S.cancel) }
+            },
+        )
+    }
 }
 
 /** 一级待办卡片：目标 + 期限倒计时 + 摘要（计划进度 / 方法标识）+ 展开箭头；展开区为步骤与方法 */
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun TodoCard(
     item: TodoItem,
@@ -233,17 +264,27 @@ private fun TodoCard(
     onDeleteStep: (String) -> Unit,
     onMoveStep: (String, Int) -> Unit,
     onAddStep: (String) -> Unit,
+    onLongPress: () -> Unit,
 ) {
     val colors = NodeFlowThemeDefaults.colors
     var newStep by remember(item.id) { mutableStateOf("") }
     val deadline = TodoDeadline.compute(item.deadlineEpochDay)
     val stepsDone = item.planSteps.count { it.isDone }
+    val haptic = LocalHapticFeedback.current
 
     Surface(
         shape = RoundedCornerShape(14.dp),
         color = MaterialTheme.colorScheme.surface,
         shadowElevation = 1.dp,
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier
+            .fillMaxWidth()
+            .combinedClickable(
+                onClick = {},
+                onLongClick = {
+                    haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                    onLongPress()
+                },
+            ),
     ) {
         Column(modifier = Modifier.padding(start = 4.dp, end = 8.dp, top = 6.dp, bottom = 6.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
