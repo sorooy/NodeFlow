@@ -82,7 +82,9 @@ class EditorState {
     }
 
     /**
-     * 「适应」：有内容时按节点包围盒居中缩放适配（留白 24dp）；
+     * 「适应」：按内容真实包围盒（节点 ∪ 连线曲线采样 ∪ 标签胶囊）居中缩放。
+     * 四边留白：左右/上 56dp、底部 104dp（避让右下角缩放控件与底栏）；
+     * 放大上限 125%，避免少节点小图被撑得过大贴边。
      * 空画布时复位到 scale=1、世界原点居中。
      */
     fun fitToContent() {
@@ -95,20 +97,67 @@ class EditorState {
             )
             return
         }
-        val left = nodes.minOf { it.x }
-        val top = nodes.minOf { it.y }
-        val right = nodes.maxOf { it.x + it.width }
-        val bottom = nodes.maxOf { it.y + it.height }
+        var left = Float.MAX_VALUE
+        var top = Float.MAX_VALUE
+        var right = -Float.MAX_VALUE
+        var bottom = -Float.MAX_VALUE
+        fun include(x: Float, y: Float) {
+            if (x < left) left = x
+            if (y < top) top = y
+            if (x > right) right = x
+            if (y > bottom) bottom = y
+        }
+
+        // 节点矩形
+        nodes.forEach { node ->
+            include(node.x, node.y)
+            include(node.x + node.width, node.y + node.height)
+        }
+        // 连线曲线 + 标签胶囊（世界 dp）：避免边缘标签被裁或贴边
+        val nodeById = nodes.associateBy { it.id }
+        edges.forEach { edge ->
+            val source = nodeById[edge.sourceId] ?: return@forEach
+            val target = nodeById[edge.targetId] ?: return@forEach
+            val curve = EdgeGeometry.compute(source, target)
+            for (i in 0..10) {
+                val point = EdgeGeometry.bezierAt(
+                    curve.start,
+                    curve.c1,
+                    curve.c2,
+                    curve.end,
+                    i / 10f,
+                )
+                include(point.x, point.y)
+            }
+            val label = edge.label?.takeIf { it.isNotBlank() } ?: return@forEach
+            val capsule = EdgeLabelMetrics.capsuleSizeWorld(label)
+            include(
+                curve.labelCenter.x - capsule.width / 2f,
+                curve.labelCenter.y - capsule.height / 2f,
+            )
+            include(
+                curve.labelCenter.x + capsule.width / 2f,
+                curve.labelCenter.y + capsule.height / 2f,
+            )
+        }
+
         val boundsW = (right - left).coerceAtLeast(1f)
         val boundsH = (bottom - top).coerceAtLeast(1f)
-        val marginPx = FIT_MARGIN_DP * density * 2
+        val padSidePx = FIT_PADDING_SIDE_DP * density
+        val padTopPx = FIT_PADDING_TOP_DP * density
+        val padBottomPx = FIT_PADDING_BOTTOM_DP * density
+        val availW = (canvasSize.width - padSidePx * 2f).coerceAtLeast(1f)
+        val availH = (canvasSize.height - padTopPx - padBottomPx).coerceAtLeast(1f)
         val targetScale = minOf(
-            (canvasSize.width - marginPx) / (boundsW * density),
-            (canvasSize.height - marginPx) / (boundsH * density),
-        ).coerceIn(MIN_SCALE, MAX_SCALE)
+            availW / (boundsW * density),
+            availH / (boundsH * density),
+        ).coerceIn(MIN_SCALE, FIT_MAX_SCALE)
+        // 以「可用区中心」定位：水平居中，垂直略偏上（底部控件不遮内容）
+        val centerX = canvasSize.width / 2f
+        val centerY = padTopPx + availH / 2f
         viewport = ViewportState(
-            offsetX = canvasSize.width / 2f - (left + boundsW / 2f) * targetScale * density,
-            offsetY = canvasSize.height / 2f - (top + boundsH / 2f) * targetScale * density,
+            offsetX = centerX - (left + boundsW / 2f) * targetScale * density,
+            offsetY = centerY - (top + boundsH / 2f) * targetScale * density,
             scale = targetScale,
         )
     }
@@ -654,7 +703,12 @@ class EditorState {
         const val MIN_SCALE = 0.25f
         const val MAX_SCALE = 4f
         const val ZOOM_STEP = 1.25f
-        const val FIT_MARGIN_DP = 24f
+
+        /** 「适应」留白与放大上限（世界/屏幕 dp）：避免小图撑满贴边 */
+        const val FIT_PADDING_SIDE_DP = 56f
+        const val FIT_PADDING_TOP_DP = 56f
+        const val FIT_PADDING_BOTTOM_DP = 104f
+        const val FIT_MAX_SCALE = 1.25f
         const val SIZE_MIN_W = 80f
         const val SIZE_MAX_W = 320f
         const val SIZE_MIN_H = 40f

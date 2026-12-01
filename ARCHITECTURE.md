@@ -104,6 +104,7 @@ data class TodoDraft(title, deadlineEpochDay: Long?, planSteps: List<PlanStep>, 
 ## 6. 状态流向与渲染管线
 - **单一状态源：** `state/EditorState` 持有 `nodes / edges / viewport / isDirty / activeFileId / activeFileName`（Compose State），撤销/重做历史栈亦挂于此。
 - **配置变更与主题持久化：** `MainActivity` 在 Manifest 声明 `configChanges`（orientation/screenSize/screenLayout/smallestScreenSize/keyboardHidden/**uiMode**），旋转/分屏/系统深浅切换均不重建 Activity，画布内容/撤销历史/页签/视口天然保留（旋转后节点仍在原世界坐标，必要时「适应」回中）；主题偏好经 `ui/AppTheme`（SharedPreferences `nodeflow_settings`，与 `AppLang` 同文件）持久化——四档 `ThemeMode`（SYSTEM/LIGHT/DARK/PURPLE），系统深浅经 `LocalConfiguration` 观察并在 SYSTEM 模式即时跟随重组，启动时自动迁移旧版布尔键 `is_dark_theme`；进程被杀后主题不重置；未保存画布内容在进程死亡时按 PRD 显式保存模型清空。
+- **视口与「适应」（阶段五）：** `EditorState.fitToContent()` 以内容真实包围盒（节点矩形 ∪ 连线贝塞尔采样点 ∪ 标签胶囊世界尺寸）计算缩放——四边留白左右/上 56dp、底部 104dp（避让右下角缩放胶囊与底栏），目标缩放夹在 25%–**125%**（`FIT_MAX_SCALE`，避免 2–4 节点小图被放大到 300%+ 贴边），定位取「可用区中心」（水平居中、垂直略偏上）。视口变化不入历史栈、不置 `isDirty`；打开图档沿用其保存视口，需要重新构图时点「适应」。
 - **撤销/重做（快照式）：** 任何可逆修改（节点增删、拖拽结束位移、文本修改、连线增删、样式/形状变更）在变更前将内容快照入 undo 栈并清空 redo 栈；节点连续拖拽过程不入栈，仅在手指抬起且位置变化时记录一次；栈上限 100 条。`isDirty` 为派生值：当前内容与已保存基线快照（`markSaved` 时记录）不一致即为未保存——撤销回退到已保存状态时待保存点自动熄灭。
 - **节点属性面板：** 选中节点时底部浮出（AnimatedVisibility）：填充/边框/文字三行 Token 色板（行距 14dp、色块 32dp、选中色块双层高亮环、横向滑动兜底），细分隔线之下为快捷操作行——左侧「编辑文本 / 切换形状」胶囊次级按钮、右侧独立「删除」；颜色变更经 `NodePalette` 按 Token 解析。
 - **整理与模板（⋮ 入口）：** `canvas/LayoutManager`（分层自动排版）与 `model/DiagramTemplates`（预设模板）经顶栏 `⋮` 更多菜单暴露入口（模板新建走未保存确认闭环）。
