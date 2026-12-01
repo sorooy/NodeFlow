@@ -13,6 +13,9 @@ import java.util.UUID
 /** 待办排序视图模式：默认（创建顺序）/ 按期限倒计时（短 → 长） */
 enum class TodoSortMode { CREATED, DEADLINE }
 
+/** 待办筛选模式：全部 / 进行中 / 已完成（内存态，与排序叠加） */
+enum class TodoFilter { ALL, ACTIVE, DONE }
+
 /**
  * 结构化任务待办状态（阶段四升级）：目标 / 期限 / 计划步骤 / 方法的加载与全部变更操作，
  * 每次变更即时落盘；与图档编辑状态完全独立（不参与 isDirty / 历史栈 / 图档 JSON）。
@@ -36,6 +39,24 @@ class TodoController(private val repository: TodoRepository) {
     fun updateSortMode(mode: TodoSortMode) {
         sortMode = mode
     }
+
+    /** 筛选模式（全部 / 进行中 / 已完成）；内存态，不落盘 */
+    var filterMode by mutableStateOf(TodoFilter.ALL)
+        private set
+
+    fun updateFilter(mode: TodoFilter) {
+        filterMode = mode
+    }
+
+    /** 筛选 → 排序后的可见列表（派生视图，不改动 items / 存储顺序） */
+    val visibleItems: List<TodoItem>
+        get() = sortedItems.filter { item ->
+            when (filterMode) {
+                TodoFilter.ALL -> true
+                TodoFilter.ACTIVE -> !item.done
+                TodoFilter.DONE -> item.done
+            }
+        }
 
     fun load() {
         items = repository.load().sortedBy { it.createdAt }
@@ -136,6 +157,21 @@ class TodoController(private val repository: TodoRepository) {
             } else {
                 item
             }
+        }
+        persist()
+    }
+
+    /** 计划步骤上移/下移（delta = -1 / +1）；顺序即计划推进顺序，即时落盘 */
+    fun moveStep(id: String, stepId: String, delta: Int) {
+        items = items.map { item ->
+            if (item.id != id) return@map item
+            val index = item.planSteps.indexOfFirst { it.id == stepId }
+            val target = index + delta
+            if (index < 0 || target !in item.planSteps.indices) return@map item
+            val mutable = item.planSteps.toMutableList()
+            val step = mutable.removeAt(index)
+            mutable.add(target, step)
+            item.copy(planSteps = mutable)
         }
         persist()
     }

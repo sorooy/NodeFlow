@@ -47,6 +47,7 @@ import com.nodeflow.app.R
 import com.nodeflow.app.model.TodoDraft
 import com.nodeflow.app.model.TodoItem
 import com.nodeflow.app.state.TodoController
+import com.nodeflow.app.state.TodoFilter
 import com.nodeflow.app.state.TodoSortMode
 import com.nodeflow.app.ui.S
 import com.nodeflow.app.ui.components.TodoEditDialog
@@ -90,7 +91,37 @@ fun TodoScreen(controller: TodoController) {
                 editorOpen = true
             }) { Text(S.todoEditTitle(create = true)) }
         }
-        // 排序条：默认（创建顺序）/ 按期限倒计时（短 → 长，逾期最前、无期限最后）
+        Text(
+            text = S.todoSummary(
+                controller.items.count { !it.done },
+                controller.items.count { it.done },
+            ),
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        Spacer(Modifier.height(10.dp))
+        // 筛选：全部 / 进行中 / 已完成（与排序叠加，不落盘）
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+            Text(
+                text = S.todoFilterLabel,
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            ChoiceChip(S.todoFilterAll, controller.filterMode == TodoFilter.ALL) {
+                controller.updateFilter(TodoFilter.ALL)
+            }
+            ChoiceChip(S.todoFilterActive, controller.filterMode == TodoFilter.ACTIVE) {
+                controller.updateFilter(TodoFilter.ACTIVE)
+            }
+            ChoiceChip(S.todoFilterDone, controller.filterMode == TodoFilter.DONE) {
+                controller.updateFilter(TodoFilter.DONE)
+            }
+        }
+        Spacer(Modifier.height(6.dp))
+        // 排序：默认（创建顺序）/ 按期限倒计时（短 → 长，逾期最前、无期限最后）
         Row(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(6.dp),
@@ -100,14 +131,14 @@ fun TodoScreen(controller: TodoController) {
                 style = MaterialTheme.typography.labelMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
-            SortChip(S.todoSortDefault, controller.sortMode == TodoSortMode.CREATED) {
+            ChoiceChip(S.todoSortDefault, controller.sortMode == TodoSortMode.CREATED) {
                 controller.updateSortMode(TodoSortMode.CREATED)
             }
-            SortChip(S.todoSortDeadline, controller.sortMode == TodoSortMode.DEADLINE) {
+            ChoiceChip(S.todoSortDeadline, controller.sortMode == TodoSortMode.DEADLINE) {
                 controller.updateSortMode(TodoSortMode.DEADLINE)
             }
         }
-        Spacer(Modifier.height(8.dp))
+        Spacer(Modifier.height(10.dp))
         Row(verticalAlignment = Alignment.CenterVertically) {
             OutlinedTextField(
                 value = quickTitle,
@@ -138,9 +169,22 @@ fun TodoScreen(controller: TodoController) {
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
+        } else if (controller.visibleItems.isEmpty()) {
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(bottom = 80.dp),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(
+                    text = S.todoFilterEmpty,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
         } else {
             LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                items(controller.sortedItems, key = { it.id }) { item ->
+                items(controller.visibleItems, key = { it.id }) { item ->
                     TodoCard(
                         item = item,
                         expanded = expandedId == item.id,
@@ -152,6 +196,7 @@ fun TodoScreen(controller: TodoController) {
                         },
                         onToggleStep = { stepId -> controller.toggleStep(item.id, stepId) },
                         onDeleteStep = { stepId -> controller.deleteStep(item.id, stepId) },
+                        onMoveStep = { stepId, delta -> controller.moveStep(item.id, stepId, delta) },
                         onAddStep = { text -> controller.addStep(item.id, text) },
                     )
                 }
@@ -186,6 +231,7 @@ private fun TodoCard(
     onEdit: () -> Unit,
     onToggleStep: (String) -> Unit,
     onDeleteStep: (String) -> Unit,
+    onMoveStep: (String, Int) -> Unit,
     onAddStep: (String) -> Unit,
 ) {
     val colors = NodeFlowThemeDefaults.colors
@@ -235,7 +281,7 @@ private fun TodoCard(
                                 Text(
                                     text = S.todoMethod,
                                     style = MaterialTheme.typography.labelSmall,
-                                    color = colors.danger.copy(alpha = 0.85f),
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 )
                             }
                         }
@@ -256,8 +302,41 @@ private fun TodoCard(
                     color = MaterialTheme.colorScheme.outlineVariant,
                     modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
                 )
-                Column(modifier = Modifier.padding(horizontal = 8.dp)) {
-                    item.planSteps.forEach { step ->
+                Column(modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)) {
+                    // ---- 计划步骤：标题 + 进度条 ----
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(
+                            text = S.todoPlanSection,
+                            style = MaterialTheme.typography.labelMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.weight(1f),
+                        )
+                        Text(
+                            text = S.todoPlanSectionProgress(stepsDone, item.planSteps.size),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                    if (item.planSteps.isNotEmpty()) {
+                        Spacer(Modifier.height(4.dp))
+                        val progress = stepsDone.toFloat() / item.planSteps.size
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(4.dp)
+                                .clip(RoundedCornerShape(2.dp))
+                                .background(MaterialTheme.colorScheme.surfaceVariant),
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxWidth(progress)
+                                    .height(4.dp)
+                                    .background(MaterialTheme.colorScheme.primary),
+                            )
+                        }
+                        Spacer(Modifier.height(2.dp))
+                    }
+                    item.planSteps.forEachIndexed { index, step ->
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Checkbox(
                                 checked = step.isDone,
@@ -274,7 +353,22 @@ private fun TodoCard(
                                 },
                                 textDecoration = if (step.isDone) TextDecoration.LineThrough else null,
                             )
-                            IconButton(onClick = { onDeleteStep(step.id) }) {
+                            StepAction(
+                                label = "↑",
+                                enabled = index > 0,
+                                contentDescription = S.todoStepMoveUp,
+                                onClick = { onMoveStep(step.id, -1) },
+                            )
+                            StepAction(
+                                label = "↓",
+                                enabled = index < item.planSteps.lastIndex,
+                                contentDescription = S.todoStepMoveDown,
+                                onClick = { onMoveStep(step.id, 1) },
+                            )
+                            IconButton(
+                                onClick = { onDeleteStep(step.id) },
+                                modifier = Modifier.size(32.dp),
+                            ) {
                                 Icon(
                                     painter = painterResource(R.drawable.ic_nf_delete),
                                     contentDescription = S.todoDelete,
@@ -301,20 +395,31 @@ private fun TodoCard(
                             enabled = newStep.isNotBlank(),
                         ) { Text(S.todoAddStep, maxLines = 1, overflow = TextOverflow.Ellipsis) }
                     }
+                    // ---- 执行方法：与计划步骤分区展示 ----
                     item.method?.let { method ->
+                        Spacer(Modifier.height(8.dp))
+                        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                        Spacer(Modifier.height(6.dp))
                         Text(
-                            text = S.todoMethod,
-                            style = MaterialTheme.typography.labelSmall,
+                            text = S.todoMethodSection,
+                            style = MaterialTheme.typography.labelMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.padding(top = 4.dp),
                         )
-                        Text(
-                            text = method,
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurface,
-                            maxLines = 4,
-                            overflow = TextOverflow.Ellipsis,
-                        )
+                        Spacer(Modifier.height(4.dp))
+                        Surface(
+                            shape = RoundedCornerShape(10.dp),
+                            color = MaterialTheme.colorScheme.surfaceVariant,
+                            modifier = Modifier.fillMaxWidth(),
+                        ) {
+                            Text(
+                                text = method,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurface,
+                                maxLines = 6,
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp),
+                            )
+                        }
                     }
                     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
                         TextButton(onClick = onEdit) { Text(S.todoEdit) }
@@ -325,13 +430,45 @@ private fun TodoCard(
     }
 }
 
-/** 期限徽章：yyyy-MM-dd + 倒计时状态（配色随状态与主题） */@Composable
+/** 步骤调序按钮（↑/↓）：小尺寸图标位，禁用态用 outlineVariant 降对比 */
+@Composable
+private fun StepAction(
+    label: String,
+    enabled: Boolean,
+    contentDescription: String,
+    onClick: () -> Unit,
+) {
+    IconButton(
+        onClick = onClick,
+        enabled = enabled,
+        modifier = Modifier.size(30.dp),
+    ) {
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelLarge,
+            color = if (enabled) {
+                MaterialTheme.colorScheme.onSurfaceVariant
+            } else {
+                MaterialTheme.colorScheme.outlineVariant
+            },
+        )
+    }
+}
+
+/** 期限徽章：yyyy-MM-dd + 倒计时状态（五档紧迫度，配色随状态与主题） */
+@Composable
 private fun DeadlineBadge(deadline: DeadlineInfo) {
     val (container, content) = when (deadline.status) {
-        DeadlineStatus.OVERDUE -> MaterialTheme.colorScheme.errorContainer to MaterialTheme.colorScheme.onErrorContainer
-        DeadlineStatus.TODAY -> MaterialTheme.colorScheme.primaryContainer to MaterialTheme.colorScheme.onPrimaryContainer
-        DeadlineStatus.SOON -> MaterialTheme.colorScheme.secondaryContainer to MaterialTheme.colorScheme.onSecondaryContainer
-        else -> MaterialTheme.colorScheme.surfaceVariant to MaterialTheme.colorScheme.onSurfaceVariant
+        DeadlineStatus.OVERDUE ->
+            MaterialTheme.colorScheme.errorContainer to MaterialTheme.colorScheme.onErrorContainer
+        DeadlineStatus.TODAY, DeadlineStatus.SOON ->
+            MaterialTheme.colorScheme.primaryContainer to MaterialTheme.colorScheme.onPrimaryContainer
+        DeadlineStatus.THIS_WEEK ->
+            MaterialTheme.colorScheme.secondaryContainer to MaterialTheme.colorScheme.onSecondaryContainer
+        DeadlineStatus.THIS_MONTH ->
+            MaterialTheme.colorScheme.tertiaryContainer to MaterialTheme.colorScheme.onTertiaryContainer
+        else ->
+            MaterialTheme.colorScheme.surfaceVariant to MaterialTheme.colorScheme.onSurfaceVariant
     }
     val daysText = when (deadline.status) {
         DeadlineStatus.OVERDUE -> S.todoOverdue(-deadline.daysRemaining)
@@ -348,9 +485,9 @@ private fun DeadlineBadge(deadline: DeadlineInfo) {
     }
 }
 
-/** 排序选项胶囊（选中态走 primaryContainer，主题 Token 全适配） */
+/** 筛选/排序选项胶囊（选中态走 primaryContainer，主题 Token 全适配） */
 @Composable
-private fun SortChip(label: String, selected: Boolean, onClick: () -> Unit) {
+private fun ChoiceChip(label: String, selected: Boolean, onClick: () -> Unit) {
     Text(
         text = label,
         style = MaterialTheme.typography.labelMedium,

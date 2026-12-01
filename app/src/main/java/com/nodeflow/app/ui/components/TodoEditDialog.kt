@@ -136,11 +136,22 @@ fun TodoEditDialog(
                     )
                 }
                 Spacer(Modifier.height(12.dp))
-                Text(
-                    text = S.todoPlan,
-                    style = MaterialTheme.typography.labelLarge,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        text = S.todoPlanSection,
+                        style = MaterialTheme.typography.labelLarge,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.weight(1f),
+                    )
+                    Text(
+                        text = S.todoPlanSectionProgress(
+                            steps.count { it.isDone },
+                            steps.size,
+                        ),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
                 Spacer(Modifier.height(4.dp))
                 steps.forEachIndexed { index, step ->
                     Row(verticalAlignment = Alignment.CenterVertically) {
@@ -197,7 +208,7 @@ fun TodoEditDialog(
                 }
                 Spacer(Modifier.height(12.dp))
                 Text(
-                    text = S.todoMethod,
+                    text = S.todoMethodSection,
                     style = MaterialTheme.typography.labelLarge,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )

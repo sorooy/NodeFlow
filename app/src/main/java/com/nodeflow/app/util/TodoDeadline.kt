@@ -4,8 +4,8 @@ import com.nodeflow.app.model.TodoItem
 import java.time.LocalDate
 import java.time.temporal.ChronoUnit
 
-/** 期限状态（徽章配色用）：无期限 / 常规 / 临近（≤3 天）/ 今天截止 / 已逾期 */
-enum class DeadlineStatus { NONE, NORMAL, SOON, TODAY, OVERDUE }
+/** 期限状态（徽章配色用）：无期限 / 已逾期 / 今天 / ≤3 天 / 4–7 天 / 8–30 天 / 更远 */
+enum class DeadlineStatus { NONE, OVERDUE, TODAY, SOON, THIS_WEEK, THIS_MONTH, LATER }
 
 /** 倒计时派生数据：日期文本、剩余天数（负数为逾期）与状态 */
 data class DeadlineInfo(
@@ -25,6 +25,12 @@ object TodoDeadline {
     /** 临近阈值：≤ 该天数视为 SOON */
     const val SOON_DAYS = 3L
 
+    /** 本周阈值：4–7 天 */
+    const val WEEK_DAYS = 7L
+
+    /** 本月阈值：8–30 天 */
+    const val MONTH_DAYS = 30L
+
     fun compute(deadlineEpochDay: Long?, today: LocalDate = LocalDate.now()): DeadlineInfo {
         if (deadlineEpochDay == null) {
             return DeadlineInfo(null, "", 0L, DeadlineStatus.NONE)
@@ -35,7 +41,9 @@ object TodoDeadline {
             days < 0L -> DeadlineStatus.OVERDUE
             days == 0L -> DeadlineStatus.TODAY
             days <= SOON_DAYS -> DeadlineStatus.SOON
-            else -> DeadlineStatus.NORMAL
+            days <= WEEK_DAYS -> DeadlineStatus.THIS_WEEK
+            days <= MONTH_DAYS -> DeadlineStatus.THIS_MONTH
+            else -> DeadlineStatus.LATER
         }
         return DeadlineInfo(deadlineEpochDay, deadline.toString(), days, status)
     }
