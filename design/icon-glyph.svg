@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <!-- 透明底符号版：用于文档、暗色背景或作为 Adaptive Icon 前景参考 -->
+  <g fill="none" stroke="#2E4A6B" stroke-width="26" stroke-linecap="round" stroke-linejoin="round">
+    <rect x="140" y="160" width="235" height="215" rx="52"/>
+    <path d="M 375 267 H 465 Q 505 267 505 307 V 350"/>
+    <rect x="375" y="420" width="260" height="215" rx="52"/>
+    <path d="M 505 635 V 685 Q 505 722 470 745 L 402 768"/>
+    <path d="M 505 635 V 685 Q 505 722 540 745 L 608 768"/>
+    <rect x="140" y="690" width="235" height="200" rx="52"/>
+    <rect x="608" y="690" width="235" height="200" rx="52"/>
+  </g>
+  <g fill="#2E4A6B" stroke="none">
+    <polygon points="472,350 538,350 505,412"/>
+    <polygon points="398,735 398,802 338,768"/>
+    <polygon points="612,735 612,802 672,768"/>
+  </g>
+</svg>
