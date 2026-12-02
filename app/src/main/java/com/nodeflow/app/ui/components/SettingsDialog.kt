@@ -21,7 +21,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import com.nodeflow.app.ui.AppLang
 import com.nodeflow.app.ui.AppLang.Lang
 import com.nodeflow.app.ui.CanvasBackgroundMode
 import com.nodeflow.app.ui.S
