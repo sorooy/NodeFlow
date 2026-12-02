@@ -198,8 +198,7 @@ fun NodePropertyPanel(
     }
 }
 
-
-/** 面板标题行：显示节点文字摘要与收起/展开箭头，整行可点（收起后仍保留快捷入口提示） */
+/** 面板标题行：显示节点文字摘要与收起/展开箭头，整行可点（收起后仅保留本行） */
 @Composable
 private fun PanelHeader(
     nodeText: String,
@@ -236,7 +235,6 @@ private fun PanelHeader(
         )
     }
 }
-
 
 /** 尺寸步进行（V2）：宽/高 ±20dp 步进，范围钳制在 EditorState */
 @Composable
