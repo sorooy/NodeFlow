@@ -24,7 +24,14 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.KeyboardArrowDown
+import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -55,6 +62,8 @@ fun NodePropertyPanel(
 ) {
     val node = state.nodes.firstOrNull { it.id == state.selectedNodeId } ?: return
     val colors = NodeFlowThemeDefaults.colors
+    // 面板可收起：手机竖屏下选中节点时不再长期占用半屏（点击标题行切换，旋转后保持）
+    var expanded by rememberSaveable { mutableStateOf(true) }
 
     Surface(
         shape = RoundedCornerShape(topStart = 16.dp, topEnd = 16.dp),
@@ -64,123 +73,170 @@ fun NodePropertyPanel(
         modifier = modifier.fillMaxWidth(),
     ) {
         Column(
-            modifier = Modifier.padding(horizontal = 20.dp, vertical = 16.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp),
+            modifier = Modifier.padding(horizontal = 20.dp, vertical = if (expanded) 16.dp else 10.dp),
+            verticalArrangement = Arrangement.spacedBy(if (expanded) 14.dp else 0.dp),
         ) {
-            TokenRow(
-                label = S.panelFill,
-                tokens = NodePalette.fillTokens,
-                selected = node.fillColorToken,
-                colorOf = { NodePalette.fillColor(it, colors) },
-                onSelect = { state.setNodeFillColor(node.id, it) },
+            PanelHeader(
+                nodeText = node.text,
+                expanded = expanded,
+                onToggle = { expanded = !expanded },
             )
-            TokenRow(
-                label = S.panelBorder,
-                tokens = NodePalette.borderTokens,
-                selected = node.borderColorToken,
-                colorOf = { NodePalette.borderColor(it, colors) },
-                onSelect = { state.setNodeBorderColor(node.id, it) },
-            )
-            TokenRow(
-                label = S.panelText,
-                tokens = NodePalette.textTokens,
-                selected = node.textColorToken,
-                colorOf = { NodePalette.textColor(it, colors) },
-                onSelect = { state.setNodeTextColor(node.id, it) },
-            )
-
-            // 尺寸步进行（V2）：宽/高 ±20dp，范围钳制在 EditorState
-            SizeRow(
-                width = node.width,
-                height = node.height,
-                onWidth = { state.setNodeSize(node.id, it, node.height) },
-                onHeight = { state.setNodeSize(node.id, node.width, it) },
-            )
-
-            // 文本对齐（阶段四）：居中 / 左上 双选项直接选择（选中态 primaryContainer，入历史栈）
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Text(
-                    text = S.panelAlign,
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.width(48.dp),
+            if (expanded) {
+                TokenRow(
+                    label = S.panelFill,
+                    tokens = NodePalette.fillTokens,
+                    selected = node.fillColorToken,
+                    colorOf = { NodePalette.fillColor(it, colors) },
+                    onSelect = { state.setNodeFillColor(node.id, it) },
                 )
-                AlignChip(
-                    label = S.alignTopLeft,
-                    selected = node.textAlignment == TextAlignment.TOP_LEFT,
-                    onClick = { state.setTextAlignment(node.id, TextAlignment.TOP_LEFT) },
+                TokenRow(
+                    label = S.panelBorder,
+                    tokens = NodePalette.borderTokens,
+                    selected = node.borderColorToken,
+                    colorOf = { NodePalette.borderColor(it, colors) },
+                    onSelect = { state.setNodeBorderColor(node.id, it) },
                 )
-                Spacer(Modifier.width(8.dp))
-                AlignChip(
-                    label = S.alignCenter,
-                    selected = node.textAlignment == TextAlignment.CENTER,
-                    onClick = { state.setTextAlignment(node.id, TextAlignment.CENTER) },
+                TokenRow(
+                    label = S.panelText,
+                    tokens = NodePalette.textTokens,
+                    selected = node.textColorToken,
+                    colorOf = { NodePalette.textColor(it, colors) },
+                    onSelect = { state.setNodeTextColor(node.id, it) },
                 )
-            }
 
-            HorizontalDivider(
-                color = MaterialTheme.colorScheme.outlineVariant,
-                thickness = 1.dp,
-            )
+                // 尺寸步进行（V2）：宽/高 ±20dp，范围钳制在 EditorState
+                SizeRow(
+                    width = node.width,
+                    height = node.height,
+                    onWidth = { state.setNodeSize(node.id, it, node.height) },
+                    onHeight = { state.setNodeSize(node.id, node.width, it) },
+                )
 
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                OutlinedButton(
-                    onClick = { state.openNodeEditor() },
-                    shape = RoundedCornerShape(24.dp),
-                    modifier = Modifier
-                        .weight(1f)
-                        .height(44.dp),
+                // 文本对齐（阶段四）：居中 / 左上 双选项直接选择（选中态 primaryContainer，入历史栈）
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Icon(
-                        painter = painterResource(R.drawable.ic_nf_edit_text),
-                        contentDescription = null,
-                        modifier = Modifier.size(18.dp),
-                    )
-                    Spacer(Modifier.width(6.dp))
-                    Text(S.panelEditText, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                }
-                Spacer(Modifier.size(10.dp))
-                OutlinedButton(
-                    onClick = { state.cycleNodeShape(node.id) },
-                    shape = RoundedCornerShape(24.dp),
-                    modifier = Modifier
-                        .weight(1f)
-                        .height(44.dp),
-                ) {
-                    // 形状预览图标随当前形状循环切换（圆角/矩形/菱形/胶囊）
-                    Icon(
-                        painter = painterResource(shapeIconRes(node.shape)),
-                        contentDescription = null,
-                        modifier = Modifier.size(18.dp),
-                    )
-                    Spacer(Modifier.width(6.dp))
                     Text(
-                        "${S.panelShape}: ${shapeLabel(node.shape)}",
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
+                        text = S.panelAlign,
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.width(48.dp),
+                    )
+                    AlignChip(
+                        label = S.alignTopLeft,
+                        selected = node.textAlignment == TextAlignment.TOP_LEFT,
+                        onClick = { state.setTextAlignment(node.id, TextAlignment.TOP_LEFT) },
+                    )
+                    Spacer(Modifier.width(8.dp))
+                    AlignChip(
+                        label = S.alignCenter,
+                        selected = node.textAlignment == TextAlignment.CENTER,
+                        onClick = { state.setTextAlignment(node.id, TextAlignment.CENTER) },
                     )
                 }
-                Spacer(Modifier.size(8.dp))
-                TextButton(onClick = { state.deleteNode(node.id) }) {
-                    Icon(
-                        painter = painterResource(R.drawable.ic_nf_delete),
-                        contentDescription = null,
-                        tint = colors.danger,
-                        modifier = Modifier.size(18.dp),
-                    )
-                    Spacer(Modifier.width(4.dp))
-                    Text(S.panelDelete, color = colors.danger)
+
+                HorizontalDivider(
+                    color = MaterialTheme.colorScheme.outlineVariant,
+                    thickness = 1.dp,
+                )
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    OutlinedButton(
+                        onClick = { state.openNodeEditor() },
+                        shape = RoundedCornerShape(24.dp),
+                        modifier = Modifier
+                            .weight(1f)
+                            .height(44.dp),
+                    ) {
+                        Icon(
+                            painter = painterResource(R.drawable.ic_nf_edit_text),
+                            contentDescription = null,
+                            modifier = Modifier.size(18.dp),
+                        )
+                        Spacer(Modifier.width(6.dp))
+                        Text(S.panelEditText, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    }
+                    Spacer(Modifier.size(10.dp))
+                    OutlinedButton(
+                        onClick = { state.cycleNodeShape(node.id) },
+                        shape = RoundedCornerShape(24.dp),
+                        modifier = Modifier
+                            .weight(1f)
+                            .height(44.dp),
+                    ) {
+                        // 形状预览图标随当前形状循环切换（圆角/矩形/菱形/胶囊）
+                        Icon(
+                            painter = painterResource(shapeIconRes(node.shape)),
+                            contentDescription = null,
+                            modifier = Modifier.size(18.dp),
+                        )
+                        Spacer(Modifier.width(6.dp))
+                        Text(
+                            "${S.panelShape}: ${shapeLabel(node.shape)}",
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                    Spacer(Modifier.size(8.dp))
+                    TextButton(onClick = { state.deleteNode(node.id) }) {
+                        Icon(
+                            painter = painterResource(R.drawable.ic_nf_delete),
+                            contentDescription = null,
+                            tint = colors.danger,
+                            modifier = Modifier.size(18.dp),
+                        )
+                        Spacer(Modifier.width(4.dp))
+                        Text(S.panelDelete, color = colors.danger)
+                    }
                 }
             }
         }
     }
 }
+
+
+/** 面板标题行：显示节点文字摘要与收起/展开箭头，整行可点（收起后仍保留快捷入口提示） */
+@Composable
+private fun PanelHeader(
+    nodeText: String,
+    expanded: Boolean,
+    onToggle: () -> Unit,
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(8.dp))
+            .clickable { onToggle() }
+            .padding(vertical = 2.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            text = S.panelTitle,
+            style = MaterialTheme.typography.labelMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        Spacer(Modifier.width(8.dp))
+        Text(
+            text = nodeText.ifBlank { S.panelUntitled },
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurface,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f),
+        )
+        Icon(
+            imageVector = if (expanded) Icons.Filled.KeyboardArrowDown else Icons.Filled.KeyboardArrowUp,
+            contentDescription = if (expanded) S.panelCollapse else S.panelExpand,
+            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.size(20.dp),
+        )
+    }
+}
+
 
 /** 尺寸步进行（V2）：宽/高 ±20dp 步进，范围钳制在 EditorState */
 @Composable
