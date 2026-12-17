@@ -56,7 +56,8 @@ class EditorController(
         )
         repository.save(diagram).isSuccess.also { ok ->
             if (ok) {
-                state.markSaved(diagram.id, name)
+                // Compose 状态只在主线程写入（IO 线程仅做磁盘读写，避免跨线程快照竞争）
+                withContext(Dispatchers.Main) { state.markSaved(diagram.id, name) }
                 generateThumbnail(diagram)
             }
         }
@@ -79,7 +80,7 @@ class EditorController(
         )
         repository.save(diagram).isSuccess.also { ok ->
             if (ok) {
-                state.markSaved(id, name)
+                withContext(Dispatchers.Main) { state.markSaved(id, name) }
                 generateThumbnail(diagram)
             }
         }
@@ -100,7 +101,7 @@ class EditorController(
     /** 打开图档：恢复画布并绑定文件 */
     suspend fun load(item: SavedFileItem): Boolean = withContext(Dispatchers.IO) {
         val diagram = repository.load(item.id) ?: return@withContext false
-        state.restoreFromDiagram(diagram, item.id, item.name)
+        withContext(Dispatchers.Main) { state.restoreFromDiagram(diagram, item.id, item.name) }
         true
     }
 
@@ -213,7 +214,7 @@ class EditorController(
             it.readBytes().toString(Charsets.UTF_8)
         }
         val diagram = text?.let { DiagramJson.parseDiagram(it) } ?: return@withContext false
-        state.restoreUnbound(diagram)
+        withContext(Dispatchers.Main) { state.restoreUnbound(diagram) }
         true
     }
 

@@ -189,6 +189,8 @@ class EditorState {
         selectedNodeId = null
         pendingEdgeSourceId = null
         nodeEditTargetId = null
+        selectedEdgeId = null
+        edgeEditRequest = null
     }
 
     /** 导入 JSON 图档：作为未绑定草稿载入（不覆盖任何已有文件，保存时走新建） */
@@ -544,6 +546,7 @@ class EditorState {
             else -> {
                 selectedNodeId = null
                 selectedEdgeId = null
+                edgeEditRequest = null
             }
         }
     }
@@ -609,7 +612,6 @@ class EditorState {
         nodeEditTargetId?.let { deleteNode(it) }
         nodeEditTargetId = null
     }
-
 
     /** 连线编辑：标签再编辑（留空移除标签）；有实际变化才入栈 */
     fun updateEdgeLabel(id: String, label: String) {

@@ -68,7 +68,7 @@ import kotlinx.coroutines.launch
 @Composable
 fun SavedListScreen(
     controller: EditorController,
-    onOpenDiagram: () -> Unit,
+    onRequestOpen: (SavedFileItem) -> Unit,
     refreshKey: Int = 0,
 ) {
     val context = LocalContext.current
@@ -152,17 +152,7 @@ fun SavedListScreen(
                             SavedFileRow(
                                 item = item,
                                 thumbnail = thumbnails[item.id],
-                                onOpen = {
-                                    scope.launch {
-                                        val ok = controller.load(item)
-                                        if (ok) {
-                                            toast(S.opened(item.name))
-                                            onOpenDiagram()
-                                        } else {
-                                            toast(S.openFailed)
-                                        }
-                                    }
-                                },
+                                onOpen = { onRequestOpen(item) },
                                 onRename = { renameTarget = item },
                                 onExportPng = {
                                     exportPngTarget = item

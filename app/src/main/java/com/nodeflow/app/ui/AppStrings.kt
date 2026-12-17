@@ -6,7 +6,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 
 /**
- * 应用语言（V2 多语言）：中文 / English 双语，顶栏按钮即时切换，
+ * 应用语言（V2 多语言）：中文 / English 双语，在设置弹窗中即时切换，
  * 选择通过 SharedPreferences 记忆（下次启动保持）。
  * 文案统一从 [S] 读取，禁止在组件内写死中文（RULES：多语言覆盖）。
  */
@@ -27,13 +27,7 @@ object AppLang {
             ?: Lang.ZH
     }
 
-    fun toggle(context: Context) {
-        current = if (current == Lang.ZH) Lang.EN else Lang.ZH
-        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-            .edit().putString(KEY, current.name).apply()
-    }
-
-    /** 直接设置语言（偏好设置弹窗用），并持久化 */
+    /** 直接设置语言（设置弹窗用），并持久化 */
     fun set(context: Context, lang: Lang) {
         current = lang
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)

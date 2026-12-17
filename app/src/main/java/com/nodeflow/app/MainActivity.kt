@@ -26,6 +26,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.core.view.WindowCompat
 import com.nodeflow.app.model.DiagramTemplates
+import com.nodeflow.app.model.SavedFileItem
 import com.nodeflow.app.state.BackupController
 import com.nodeflow.app.state.BackupImportResult
 import com.nodeflow.app.state.EditorController
@@ -54,7 +55,7 @@ import com.nodeflow.app.ui.theme.resolveDark
 import kotlinx.coroutines.launch
 
 /** 触发未保存确认后、确认完成前待执行的动作（PRD §3） */
-private enum class PendingUnsavedAction { CLEAR, NEW_DRAFT, TEMPLATES, IMPORT_JSON, EXIT }
+private enum class PendingUnsavedAction { CLEAR, NEW_DRAFT, TEMPLATES, IMPORT_JSON, OPEN_FILE, EXIT }
 
 /**
  * NodeFlow 入口：主题挂载、底部导航与页面切换、保存与未保存确认编排。
@@ -118,6 +119,7 @@ private fun NodeFlowApp(
     // 数据版本号：导入备份后自增，驱动「已保存」列表刷新
     var dataVersion by remember { mutableStateOf(0) }
     var pendingAction by remember { mutableStateOf<PendingUnsavedAction?>(null) }
+    var pendingOpenItem by remember { mutableStateOf<SavedFileItem?>(null) }
 
     fun toast(message: String) {
         Toast.makeText(context, message, Toast.LENGTH_SHORT).show()
@@ -185,7 +187,7 @@ private fun NodeFlowApp(
         }
     }
 
-    // ---- 跨设备备份：导出为单个 JSON / 导入安全合并（图表 + 待办） ----
+    // ---- 跨设备备份：导出为单个 JSON / 导入安全合并（全部已保存图表） ----
     val backupExportLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.CreateDocument("application/json"),
     ) { uri ->
@@ -227,6 +229,28 @@ private fun NodeFlowApp(
         }
     }
 
+    // 打开已保存图档（含未保存确认：由 requestOpen 守卫，避免静默丢弃当前未保存画布）
+    fun performOpen(item: SavedFileItem) {
+        scope.launch {
+            val ok = controller.load(item)
+            if (ok) {
+                toast(S.opened(item.name))
+                onTabSelected(BottomTab.EDITOR)
+            } else {
+                toast(S.openFailed)
+            }
+        }
+    }
+
+    fun requestOpen(item: SavedFileItem) {
+        if (editorState.isDirty) {
+            pendingOpenItem = item
+            pendingAction = PendingUnsavedAction.OPEN_FILE
+        } else {
+            performOpen(item)
+        }
+    }
+
     fun runPendingAction(action: PendingUnsavedAction?) {
         when (action) {
             PendingUnsavedAction.CLEAR -> controller.clearCanvas()
@@ -235,6 +259,11 @@ private fun NodeFlowApp(
             PendingUnsavedAction.IMPORT_JSON -> importJsonLauncher.launch(
                 arrayOf("application/json", "text/plain", "text/*"),
             )
+            PendingUnsavedAction.OPEN_FILE -> {
+                val item = pendingOpenItem
+                pendingOpenItem = null
+                if (item != null) performOpen(item)
+            }
             PendingUnsavedAction.EXIT -> (context as? Activity)?.finish()
             null -> Unit
         }
@@ -320,7 +349,7 @@ private fun NodeFlowApp(
                 BottomTab.EDITOR -> EditorScreen(state = editorState)
                 BottomTab.SAVED -> SavedListScreen(
                     controller = controller,
-                    onOpenDiagram = { onTabSelected(BottomTab.EDITOR) },
+                    onRequestOpen = { requestOpen(it) },
                     refreshKey = dataVersion,
                 )
             }
@@ -352,6 +381,7 @@ private fun NodeFlowApp(
                 // 在后续保存成功时被意外执行（如误触发清除/退出）
                 showSaveNameDialog = false
                 pendingAction = null
+                pendingOpenItem = null
             },
         )
     }
@@ -447,6 +477,7 @@ private fun NodeFlowApp(
             },
             onCancel = {
                 pendingAction = null
+                pendingOpenItem = null
             },
         )
     }
