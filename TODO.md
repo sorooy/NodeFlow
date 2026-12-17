@@ -57,3 +57,4 @@
 ## 阶段六：0.2.1 细节打磨
 - [x] **节点属性面板可收起：** 面板顶部新增标题行（「节点属性」+ 节点文字摘要 + 收起/展开箭头，整行可点），收起后仅剩约 40dp；`rememberSaveable` 保证旋转/分屏后状态不丢；双语文案与无障碍语义同步（收起面板 / 展开面板）。手机竖屏选中节点时不再长期占用半屏。构建：`assembleDebug` + `assembleRelease` 通过。
 - [x] **移除「任务待办」模块（app 不需要待办）：** 删除 `TodoItem/TodoController/TodoRepository/TodoJson/TodoDeadline/TodoScreen/TodoEditDialog` 与 `ic_nf_todo` 图标；底部导航回到两页签「编辑器 / 已保存」；设置备份只含图档（旧备份的 `todos` 字段解析时忽略）；清理全部 todo 文案、`backupHint` 与导入提示改为图表口径；设备上遗留的 `nodeflow_todos.json` 不再读写（原样保留）。文档 PRD/README/ARCHITECTURE/TODO 同步删除待办内容。模拟器实测：底栏两项、设置备份文案/导出无待办、导入旧含 todos 的备份成功恢复图表、旧 todos 文件不影响启动。
+- [x] **连接免确认：** 连接模式下点起点再点终点**直接建立无标签连线**（不弹标签确认框），连接模式保持激活可继续连下一条；移除 `EdgeLabelRequest` / `edgeLabelRequest` / `confirmEdgeLabel` / `cancelEdgeLabel` 与 `EdgeLabelDialog` 及 `edgeLabelMsg` 文案；点按已连好的连线或标签仍打开 `EdgeEditDialog` 再次编辑标签（留空移除）或删除连线（可撤销）。模拟器实测：连接两点直接出线无弹窗；点连线弹出「编辑连线」可改标签/删除。

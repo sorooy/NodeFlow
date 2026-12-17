@@ -22,9 +22,6 @@ import java.util.UUID
 /** 历史记录/已保存基线共用的内容快照（视口为视图状态，不参与历史，架构 §6） */
 data class HistoryEntry(val nodes: List<FlowNode>, val edges: List<FlowEdge>)
 
-/** 连线标签弹窗请求：已选定起点与终点，等待用户输入标签（可空） */
-data class EdgeLabelRequest(val sourceId: String, val targetId: String)
-
 /**
  * 编辑器单一状态源（架构 §6）：视口、图内容、历史栈、待保存状态与交互模式。
  *
@@ -192,7 +189,6 @@ class EditorState {
         selectedNodeId = null
         pendingEdgeSourceId = null
         nodeEditTargetId = null
-        edgeLabelRequest = null
     }
 
     /** 导入 JSON 图档：作为未绑定草稿载入（不覆盖任何已有文件，保存时走新建） */
@@ -207,7 +203,6 @@ class EditorState {
         selectedEdgeId = null
         edgeEditRequest = null
         nodeEditTargetId = null
-        edgeLabelRequest = null
         undoStack = emptyList()
         redoStack = emptyList()
         pendingDragEntry = null
@@ -275,10 +270,6 @@ class EditorState {
         if (nodeEditTargetId != null && nodes.none { it.id == nodeEditTargetId }) nodeEditTargetId = null
         if (selectedEdgeId != null && edges.none { it.id == selectedEdgeId }) selectedEdgeId = null
         if (edgeEditRequest != null && edges.none { it.id == edgeEditRequest }) edgeEditRequest = null
-        val request = edgeLabelRequest
-        if (request != null && nodes.none { it.id == request.sourceId || it.id == request.targetId }) {
-            edgeLabelRequest = null
-        }
     }
 
     // ---- 拖拽合并：拖拽开始暂存快照，抬起且位移时一次性入栈 ----
@@ -347,7 +338,6 @@ class EditorState {
         selectedNodeId = null
         pendingEdgeSourceId = null
         nodeEditTargetId = null
-        edgeLabelRequest = null
         selectedEdgeId = null
         edgeEditRequest = null
         undoStack = emptyList()
@@ -368,7 +358,6 @@ class EditorState {
         selectedNodeId = null
         pendingEdgeSourceId = null
         nodeEditTargetId = null
-        edgeLabelRequest = null
         selectedEdgeId = null
         edgeEditRequest = null
         undoStack = emptyList()
@@ -500,10 +489,6 @@ class EditorState {
     var nodeEditTargetId: String? by mutableStateOf(null)
         private set
 
-    /** 连线标签弹窗请求；非空表示请求打开标签输入框 */
-    var edgeLabelRequest: EdgeLabelRequest? by mutableStateOf(null)
-        private set
-
     /** 选中连线（点按连线/标签；驱动高亮渲染） */
     var selectedEdgeId: String? by mutableStateOf(null)
         private set
@@ -529,7 +514,11 @@ class EditorState {
                 node == null -> pendingEdgeSourceId = null
                 pendingEdgeSourceId == null -> pendingEdgeSourceId = node.id
                 pendingEdgeSourceId == node.id -> pendingEdgeSourceId = null // 再点起点取消
-                else -> edgeLabelRequest = EdgeLabelRequest(pendingEdgeSourceId!!, node.id)
+                // 点终点直接建立连线（无标签、无弹窗）；标签可随后点按连线/标签再次编辑
+                else -> {
+                    addEdge(pendingEdgeSourceId!!, node.id, null)
+                    pendingEdgeSourceId = null
+                }
             }
             return
         }
@@ -621,16 +610,6 @@ class EditorState {
         nodeEditTargetId = null
     }
 
-    fun confirmEdgeLabel(label: String) {
-        edgeLabelRequest?.let { addEdge(it.sourceId, it.targetId, label) }
-        edgeLabelRequest = null
-        pendingEdgeSourceId = null
-    }
-
-    fun cancelEdgeLabel() {
-        edgeLabelRequest = null
-        pendingEdgeSourceId = null
-    }
 
     /** 连线编辑：标签再编辑（留空移除标签）；有实际变化才入栈 */
     fun updateEdgeLabel(id: String, label: String) {

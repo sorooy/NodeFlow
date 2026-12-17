@@ -20,45 +20,9 @@ import com.nodeflow.app.state.EditorState
 import com.nodeflow.app.ui.S
 
 /**
- * 连线标签弹窗：起点与终点已选定，输入可选标签（如 Yes / No）。
- * 取消或留空确认均不创建重复边；留空确认创建无标签连线。
- */
-@Composable
-fun EdgeLabelDialog(state: EditorState) {
-    val request = state.edgeLabelRequest ?: return
-    var label by remember(request) { mutableStateOf("") }
-
-    AlertDialog(
-        onDismissRequest = { state.cancelEdgeLabel() },
-        title = { Text(S.edgeLabelTitle) },
-        text = {
-            Column {
-                Text(
-                    text = S.edgeLabelMsg,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-                Spacer(modifier = Modifier.height(12.dp))
-                OutlinedTextField(
-                    value = label,
-                    onValueChange = { label = it },
-                    singleLine = true,
-                    label = { Text(S.edgeLabelHint) },
-                )
-            }
-        },
-        confirmButton = {
-            TextButton(onClick = { state.confirmEdgeLabel(label) }) { Text(S.ok) }
-        },
-        dismissButton = {
-            TextButton(onClick = { state.cancelEdgeLabel() }) { Text(S.cancel) }
-        },
-    )
-}
-
-/**
  * 连线编辑弹窗（阶段四）：点按已有连线/标签打开，标签可再次编辑（留空移除），
  * 并提供「删除连线」入口（可撤销恢复）。选中高亮由 selectedEdgeId 驱动。
+ * 新建连线不再弹标签输入框（连上即建线），需要标签时点按连线再来编辑。
  */
 @Composable
 fun EdgeEditDialog(state: EditorState) {

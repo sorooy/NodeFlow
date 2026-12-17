@@ -211,10 +211,6 @@ object S {
         AppLang.Lang.EN -> pick("Switched to English", "Switched to English")
     }
     val edgeLabelTitle get() = pick("连线标签", "Edge Label")
-    val edgeLabelMsg get() = pick(
-        "已选定起点与终点，可输入标签（如 Yes / No），留空则不添加标签。",
-        "Source and target selected. Optionally enter a label (e.g. Yes / No); leave empty for none.",
-    )
     val edgeLabelHint get() = pick("标签（可留空）", "Label (optional)")
 
     // 连线模式引导与连线编辑（阶段四）

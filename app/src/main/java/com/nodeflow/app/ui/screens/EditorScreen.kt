@@ -32,7 +32,6 @@ import com.nodeflow.app.ui.AppCanvasBackground
 import com.nodeflow.app.ui.CanvasBackgroundMode
 import com.nodeflow.app.ui.S
 import com.nodeflow.app.ui.components.EdgeEditDialog
-import com.nodeflow.app.ui.components.EdgeLabelDialog
 import com.nodeflow.app.ui.components.NodeEditDialog
 import com.nodeflow.app.ui.components.NodePropertyPanel
 
@@ -103,6 +102,5 @@ fun EditorScreen(state: EditorState) {
         }
     }
     NodeEditDialog(state)
-    EdgeLabelDialog(state)
     EdgeEditDialog(state)
 }
