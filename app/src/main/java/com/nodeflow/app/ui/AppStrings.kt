@@ -72,45 +72,6 @@ object S {
     val canvasBgDots get() = pick("点阵", "Dots")
     val canvasBgPlain get() = pick("纯白", "Plain")
 
-    // 任务待办（阶段四）
-    val tabTodo get() = pick("任务待办", "Tasks")
-    val todoTitle get() = pick("任务待办", "Tasks")
-    val todoGoal get() = pick("目标…", "Goal…")
-    val todoGoalLabel get() = pick("目标（必填）", "Goal (required)")
-    val todoAdd get() = pick("添加", "Add")
-    val todoEmpty get() = pick("暂无待办，添加第一项吧", "No tasks yet — add your first one")
-    val todoDelete get() = pick("删除", "Delete")
-    val todoDeleteTitle get() = pick("删除待办", "Delete task")
-    fun todoDeleteConfirm(title: String) = pick("确定删除「$title」吗？", "Delete \"$title\"?")
-
-    // 结构化待办：期限 / 计划 / 方法
-    val todoDeadline get() = pick("期限", "Deadline")
-    val todoNoDeadline get() = pick("无期限", "No deadline")
-    val todoToday get() = pick("今天", "Today")
-    val todoIn7 get() = pick("7 天内", "Within 7 days")
-    val todoIn30 get() = pick("30 天内", "Within 30 days")
-    val todoCustom get() = pick("自定义", "Custom")
-    val todoDateHint get() = pick("yyyy-MM-dd", "yyyy-MM-dd")
-    val todoDateInvalid get() = pick("日期格式无效（yyyy-MM-dd）", "Invalid date (yyyy-MM-dd)")
-    val todoMethod get() = pick("方法", "Method")
-    val todoMethodHint get() = pick("做法 / 思路 / 策略…", "Approach / ideas / strategy…")
-    val todoSortLabel get() = pick("排序", "Sort")
-    val todoSortDefault get() = pick("默认", "Default")
-    val todoSortDeadline get() = pick("按期限", "By deadline")
-    val todoFilterLabel get() = pick("筛选", "Filter")
-    val todoFilterAll get() = pick("全部", "All")
-    val todoFilterActive get() = pick("进行中", "Active")
-    val todoFilterDone get() = pick("已完成", "Done")
-    val todoFilterEmpty get() = pick("没有符合筛选条件的待办", "No tasks match this filter")
-    fun todoSummary(active: Int, done: Int) = pick("进行中 $active · 已完成 $done", "$active active · $done done")
-    val todoMethodSection get() = pick("执行方法", "Execution method")
-    val todoNoMethod get() = pick("未填写方法", "No method yet")
-    val todoEdit get() = pick("编辑", "Edit")
-    fun todoEditTitle(create: Boolean) = if (create) pick("新建待办", "New Task") else pick("编辑待办", "Edit Task")
-    fun todoDaysLeft(days: Long) = pick("剩 $days 天", "$days days left")
-    val todoDueToday get() = pick("今天截止", "Due today")
-    fun todoOverdue(days: Long) = pick("已逾期 $days 天", "$days days overdue")
-
     // 属性面板
     val panelFill get() = pick("填充", "Fill")
     val panelBorder get() = pick("边框", "Border")
@@ -167,8 +128,8 @@ object S {
     val exportBackup get() = pick("导出备份", "Export Backup")
     val importBackup get() = pick("导入备份", "Import Backup")
     val backupHint get() = pick(
-        "备份包含全部已保存图表与任务待办，导出为单个 JSON 文件，可传输到其他设备导入。",
-        "Backup includes all saved diagrams and todos as a single JSON file you can move to another device.",
+        "备份包含全部已保存图表（含缩略图），导出为单个 JSON 文件，可传输到其他设备导入。",
+        "Backup includes all saved diagrams with thumbnails as a single JSON file you can move to another device.",
     )
     val backupMergeHint get() = pick(
         "导入为安全合并：同名或同 ID 的数据会自动重命名，不会覆盖现有内容。",
@@ -179,9 +140,9 @@ object S {
     val backupImportCancelled get() = pick("已取消导入", "Import cancelled")
     val backupImportInvalid get() = pick("导入失败：备份文件无效或已损坏", "Import failed: invalid or corrupted backup")
     fun backupImportFailed(reason: String) = pick("导入失败：$reason", "Import failed: $reason")
-    fun backupImported(diagrams: Int, renamed: Int, todos: Int) = pick(
-        "导入完成：图表 $diagrams 个（重命名 $renamed 个），待办 $todos 条",
-        "Import complete: $diagrams diagrams ($renamed renamed), $todos todos",
+    fun backupImported(diagrams: Int, renamed: Int) = pick(
+        "导入完成：图表 $diagrams 个（重命名 $renamed 个）",
+        "Import complete: $diagrams diagrams ($renamed renamed)",
     )
     val importedSuffix get() = pick("（导入）", " (Imported)")
     val untitled get() = pick("未命名", "Untitled")

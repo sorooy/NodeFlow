@@ -156,7 +156,7 @@ fun SettingsDialog(
                     )
                 }
                 Spacer(Modifier.height(16.dp))
-                // 数据备份与迁移：全量图表 + 待办打包为单个 JSON（安全合并导入）
+                // 数据备份与迁移：全部图表（含缩略图）打包为单个 JSON（安全合并导入）
                 Text(
                     text = S.backupSection,
                     style = MaterialTheme.typography.labelLarge,

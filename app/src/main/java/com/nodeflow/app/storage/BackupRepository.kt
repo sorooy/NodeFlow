@@ -3,7 +3,6 @@ package com.nodeflow.app.storage
 import android.util.Base64
 import com.nodeflow.app.model.Diagram
 import com.nodeflow.app.model.SavedFileItem
-import com.nodeflow.app.model.TodoItem
 import org.json.JSONArray
 import org.json.JSONObject
 import java.text.SimpleDateFormat
@@ -17,16 +16,15 @@ data class BackupDiagram(
     val thumbnail: ByteArray?,
 )
 
-/** 备份载荷：全部图表 + 全部待办 + 导出时间 */
+/** 备份载荷：全部图表 + 导出时间（待办模块已移除；旧备份中的 todos 字段解析时忽略） */
 data class BackupPayload(
     val diagrams: List<BackupDiagram>,
-    val todos: List<TodoItem>,
     val exportedAt: Long,
 )
 
 /**
  * 跨设备备份的 JSON 编解码（离线、无第三方依赖）：
- * `{ format:"nodeflow-backup", version:1, exportedAt, diagrams:[{item,data,thumbnail(base64)}], todos:[...] }`
+ * `{ format:"nodeflow-backup", version:1, exportedAt, diagrams:[{item,data,thumbnail(base64)}] }`
  *
  * 解析严格校验 format/version 与每个图档；任一图档损坏返回 null（导入整体中止，不落盘）。
  * 缩略图解码失败不视为致命（导入时按节点数据重建）。
@@ -70,7 +68,6 @@ object BackupRepository {
             put("version", VERSION)
             put("exportedAt", payload.exportedAt)
             put("diagrams", diagrams)
-            put("todos", TodoJson.encode(payload.todos))
         }.toString()
     }
 
@@ -100,10 +97,8 @@ object BackupRepository {
                 add(BackupDiagram(item, data, thumbnail))
             }
         }
-        val todos = TodoJson.decode(root.optJSONArray("todos") ?: JSONArray())
         BackupPayload(
             diagrams = diagrams,
-            todos = todos,
             exportedAt = root.optLong("exportedAt", 0L),
         )
     }.getOrNull()

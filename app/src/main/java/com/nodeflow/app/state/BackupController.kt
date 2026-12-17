@@ -9,7 +9,6 @@ import com.nodeflow.app.storage.BackupPayload
 import com.nodeflow.app.storage.BackupRepository
 import com.nodeflow.app.storage.DiagramRepository
 import com.nodeflow.app.storage.TextExportWriter
-import com.nodeflow.app.storage.TodoRepository
 import com.nodeflow.app.ui.theme.NodeFlowColors
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -20,7 +19,6 @@ sealed interface BackupImportResult {
     data class Success(
         val diagrams: Int,
         val renamed: Int,
-        val todos: Int,
         val rebuiltThumbnails: Int,
     ) : BackupImportResult
 
@@ -30,14 +28,12 @@ sealed interface BackupImportResult {
 
 /**
  * 跨设备备份编排（架构 §6：storage 只碰磁盘，controller 负责合并策略与状态同步）。
- * - 导出：读取全部已保存图表（含缩略图字节）+ 待办，打包为单个 JSON；
+ * - 导出：读取全部已保存图表（含缩略图字节），打包为单个 JSON；
  * - 导入：先整体解析校验，再安全合并——ID/名称冲突的图表分配新 ID 并重命名，
- *   待办 ID 冲突的条目分配新 ID，绝不覆盖既有数据；缩略图缺失时按节点重建。
+ *   绝不覆盖既有数据；缩略图缺失时按节点重建。旧备份中的 todos 字段被忽略。
  */
 class BackupController(
     private val diagrams: DiagramRepository,
-    private val todoRepository: TodoRepository,
-    private val todoController: TodoController,
     private val themeColors: NodeFlowColors,
 ) {
 
@@ -50,7 +46,6 @@ class BackupController(
             }
             val payload = BackupPayload(
                 diagrams = entries,
-                todos = todoRepository.load(),
                 exportedAt = System.currentTimeMillis(),
             )
             TextExportWriter.write(context, uri, BackupRepository.encode(payload)).getOrThrow()
@@ -124,30 +119,11 @@ class BackupController(
             }
         }
 
-        // 待办：ID 冲突 → 新 ID 保留双方（不按标题去重）
-        val existingTodos = todoRepository.load()
-        val todoIds = existingTodos.map { it.id }.toMutableSet()
-        val incoming = payload.todos.map { item ->
-            if (item.id.isBlank() || item.id in todoIds) {
-                item.copy(
-                    id = UUID.randomUUID().toString(),
-                    createdAt = item.createdAt.takeIf { it > 0L } ?: now,
-                )
-            } else {
-                item
-            }
-        }
-        incoming.forEach { todoIds += it.id }
-        if (incoming.isNotEmpty()) {
-            val merged = existingTodos + incoming
-            todoRepository.save(merged)
-            todoController.replaceAll(merged)
-        }
+        // 待办模块已移除：旧备份中的 todos 字段在解析阶段被忽略，这里只合并图表
 
         return BackupImportResult.Success(
             diagrams = payload.diagrams.size,
             renamed = renamed,
-            todos = incoming.size,
             rebuiltThumbnails = rebuilt,
         )
     }

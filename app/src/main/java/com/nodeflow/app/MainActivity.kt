@@ -31,10 +31,8 @@ import com.nodeflow.app.state.BackupImportResult
 import com.nodeflow.app.state.EditorController
 import com.nodeflow.app.state.EditorState
 import com.nodeflow.app.state.ExportResult
-import com.nodeflow.app.state.TodoController
 import com.nodeflow.app.storage.BackupRepository
 import com.nodeflow.app.storage.DiagramRepository
-import com.nodeflow.app.storage.TodoRepository
 import com.nodeflow.app.ui.AppLang
 import com.nodeflow.app.ui.AppCanvasBackground
 import com.nodeflow.app.ui.AppTheme
@@ -49,7 +47,6 @@ import com.nodeflow.app.ui.components.TopToolBar
 import com.nodeflow.app.ui.components.UnsavedChangesDialog
 import com.nodeflow.app.ui.screens.EditorScreen
 import com.nodeflow.app.ui.screens.SavedListScreen
-import com.nodeflow.app.ui.screens.TodoScreen
 import com.nodeflow.app.ui.theme.NodeFlowTheme
 import com.nodeflow.app.ui.theme.NodeFlowThemeDefaults
 import com.nodeflow.app.ui.theme.ThemeMode
@@ -109,12 +106,8 @@ private fun NodeFlowApp(
     val controller = remember(canvasColors) {
         EditorController(editorState, repository, canvasColors)
     }
-    val todoRepository = remember { TodoRepository(context.filesDir) }
-    val todoController = remember {
-        TodoController(todoRepository).also { it.load() }
-    }
     val backupController = remember(canvasColors) {
-        BackupController(repository, todoRepository, todoController, canvasColors)
+        BackupController(repository, canvasColors)
     }
     val scope = rememberCoroutineScope()
 
@@ -225,7 +218,7 @@ private fun NodeFlowApp(
                 ) {
                     is BackupImportResult.Success -> {
                         dataVersion++
-                        toast(S.backupImported(result.diagrams, result.renamed, result.todos))
+                        toast(S.backupImported(result.diagrams, result.renamed))
                     }
                     BackupImportResult.Invalid -> toast(S.backupImportInvalid)
                     is BackupImportResult.Failure -> toast(S.backupImportFailed(result.reason))
@@ -330,7 +323,6 @@ private fun NodeFlowApp(
                     onOpenDiagram = { onTabSelected(BottomTab.EDITOR) },
                     refreshKey = dataVersion,
                 )
-                BottomTab.TODO -> TodoScreen(controller = todoController)
             }
         }
     }
