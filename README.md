@@ -1,5 +1,14 @@
 # NodeFlow（节点流）
 
+[![GitHub release](https://img.shields.io/github/v/release/sorooy/NodeFlow?color=7C3AED&label=release)](https://github.com/sorooy/NodeFlow/releases/latest)
+[![License: MIT](https://img.shields.io/badge/License-MIT-7C3AED.svg)](LICENSE)
+[![Platform](https://img.shields.io/badge/Platform-Android%208.0%2B-3DDC84?logo=android&logoColor=white)](#下载与安装)
+[![Kotlin](https://img.shields.io/badge/Kotlin-2.2-7F52FF?logo=kotlin&logoColor=white)](#技术信息)
+[![Jetpack Compose](https://img.shields.io/badge/UI-Jetpack%20Compose-4285F4)](#技术信息)
+[![GitHub stars](https://img.shields.io/github/stars/sorooy/NodeFlow?style=social)](https://github.com/sorooy/NodeFlow/stargazers)
+
+**简体中文** | [English](README.en.md)
+
 > 手机、平板同一个安装包：用手指或笔直接画流程图，画布没有边界，画完一张导出一张，全程离线。
 
 如果你有过这样的经历，这个工具就是为你做的：
@@ -89,8 +98,10 @@ PNG（2 倍渲染，最长边 2048px，深色主题也不糊）、SVG 矢量、J
 
 ## 下载与安装
 
-在 Gitee Releases 页下载最新的 `NodeFlow-v0.2.1.apk`：
-**https://gitee.com/op00007/NodeFlow/releases/latest**
+在 GitHub Releases 页下载最新的 `NodeFlow-v0.2.1.apk`：
+**https://github.com/sorooy/NodeFlow/releases/latest**
+
+> Gitee 镜像：https://gitee.com/op00007/NodeFlow/releases/latest
 
 安装步骤：把 APK 传到手机或平板（数据线 / 微信 / 网盘均可）→ 点开安装 → 系统提示时允许「安装未知来源应用」。
 
@@ -115,6 +126,15 @@ PNG（2 倍渲染，最长边 2048px，深色主题也不糊）、SVG 矢量、J
 **会自动排版吗？**
 有分层自动排版和内置模板（⋮ 菜单里），一键把节点排列整齐，也可以套用常见流程模板后再改。
 
+## 支持这个项目
+
+如果 NodeFlow 帮你画出了第一张图、省掉了登录和联网的麻烦，欢迎：
+
+- ⭐ **Star** 这个仓库，让更多在找离线流程图工具的人看到它；
+- 🐛 遇到问题或有新想法，提交 [Issue](https://github.com/sorooy/NodeFlow/issues)；
+- 🔀 Fork 后提交 PR，一起把它做得更好；
+- 📤 把它分享给同样需要画流程图的同事或朋友。
+
 ## 技术信息
 
 面向开发者的部分单独放在最后，不影响上面的使用说明。
@@ -132,4 +152,4 @@ PNG（2 倍渲染，最长边 2048px，深色主题也不糊）、SVG 矢量、J
   ```
 
 - **文档**：[PRD.md](PRD.md) 产品需求 · [ARCHITECTURE.md](ARCHITECTURE.md) 技术架构与数据模型 · [RULES.md](RULES.md) 开发约定 · [TODO.md](TODO.md) 开发进度
-- **许可**：暂未附带开源许可证。如需引用或分发，请先通过 Issue 联系作者。
+- **许可**：[MIT License](LICENSE) — 可自由使用、修改与分发，欢迎 Star ⭐ 与 PR。
