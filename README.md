@@ -151,5 +151,4 @@ PNG（2 倍渲染，最长边 2048px，深色主题也不糊）、SVG 矢量、J
   ./gradlew :app:assembleRelease   # 正式包（本地 keystore.properties 签名）
   ```
 
-- **文档**：[PRD.md](PRD.md) 产品需求 · [ARCHITECTURE.md](ARCHITECTURE.md) 技术架构与数据模型 · [RULES.md](RULES.md) 开发约定 · [TODO.md](TODO.md) 开发进度
 - **许可**：[MIT License](LICENSE) — 可自由使用、修改与分发，欢迎 Star ⭐ 与 PR。

@@ -65,8 +65,6 @@ Download the latest `NodeFlow-v0.2.1.apk` from **GitHub Releases**:
   ./gradlew :app:assembleRelease   # release APK (signed with local keystore.properties)
   ```
 
-Docs: [PRD.md](PRD.md) · [ARCHITECTURE.md](ARCHITECTURE.md) · [RULES.md](RULES.md) · [TODO.md](TODO.md)
-
 ## Support the project
 
 If NodeFlow saves you a sign-up or draws your first diagram offline, please:
