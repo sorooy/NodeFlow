@@ -98,7 +98,7 @@ PNG（2 倍渲染，最长边 2048px，深色主题也不糊）、SVG 矢量、J
 
 ## 下载与安装
 
-在 GitHub Releases 页下载最新的 `NodeFlow-v0.2.1.apk`：
+在 GitHub Releases 页下载最新的 `NodeFlow-v0.2.2.apk`：
 **https://github.com/sorooy/NodeFlow/releases/latest**
 
 > Gitee 镜像：https://gitee.com/op00007/NodeFlow/releases/latest
@@ -106,7 +106,7 @@ PNG（2 倍渲染，最长边 2048px，深色主题也不糊）、SVG 矢量、J
 安装步骤：把 APK 传到手机或平板（数据线 / 微信 / 网盘均可）→ 点开安装 → 系统提示时允许「安装未知来源应用」。
 
 - 系统要求：Android 8.0 及以上；**手机、平板同一个安装包**，平板横屏体验更宽裕
-- 当前版本：`0.2.1`（versionCode 3）
+- 当前版本：`0.2.2`（versionCode 4）
 - 只有 Android 版；iOS 暂不支持
 
 ## 常见问题

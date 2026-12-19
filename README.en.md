@@ -37,7 +37,7 @@ Workflows, approval flows, decision branches, org charts, SOP / onboarding docs,
 
 ## Install
 
-Download the latest `NodeFlow-v0.2.1.apk` from **GitHub Releases**:
+Download the latest `NodeFlow-v0.2.2.apk` from **GitHub Releases**:
 **https://github.com/sorooy/NodeFlow/releases/latest**
 
 - Requires Android 8.0+ (minSdk 26); one APK for phones and tablets; Android only for now.
